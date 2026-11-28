@@ -1,3 +1,3 @@
 import { App } from "./app";
 
-App.render(document.getElementById("root")!);
+App.run(document.getElementById("root")!);

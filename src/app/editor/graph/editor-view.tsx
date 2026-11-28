@@ -3,13 +3,14 @@ import { mapChildren } from "@utils";
 import { NodeView } from "./nodes";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { useMouseMove } from "../../ui/hooks";
-import { Window } from "../../layout";
+import { Window, type WindowComponent, type WindowType } from "../../layout";
+import { observable } from "@reactive";
 
 import "./styles/editor.scss";
 
 const useGraphStore = (graph: Graph) => useSyncExternalStore(graph.subscribe, graph.getRevision);
 
-const GraphEditorView = ({ graph }: GraphEditorProps) => {
+const GraphEditorView: WindowComponent<GraphEditorProps> = ({ graph }) => {
 	useGraphStore(graph);
 
 	const [scale, _setScale] = useState(1);
@@ -34,6 +35,11 @@ export type GraphEditorProps = {
 	graph: Graph;
 };
 
-export const GraphEditorWindow = Window.create({
-	title: "Graph",
-}, GraphEditorView)
+@observable
+export class GraphWindow extends Window<GraphEditorProps> {
+	public override matches({ graph }: WindowType<GraphEditorProps> & GraphEditorProps) {
+		return this.props.graph === graph;
+	}
+}
+
+export const GraphEditorWindow = GraphWindow.create({ singleInstance: true, title: "Graph" }, GraphEditorView);

@@ -25,9 +25,9 @@ const serialize = (obj: any, schema: any) => {
 	return data;
 }
 
+export function serializable<T extends new (...args: any) => any>(target: T, ctx: ClassDecoratorContext<T>): any;
 export function serializable<Class, T>(type: SerializableType<T>): (target: any, ctx: ClassFieldDecoratorContext<Class, T> | ClassAccessorDecoratorContext<Class, T>) => any;
 export function serializable<T extends new (...args: any) => any>(deserializer: Deserializer<T>): (target: T, ctx: ClassDecoratorContext<T>) => any;
-export function serializable<T extends new (...args: any) => any>(target: T, ctx: ClassDecoratorContext<T>): any;
 export function serializable(deserializer: any, ctx?: any): any {
 	if (!ctx) {
 		return (target: any, ctx: ClassDecoratorContext | ClassFieldDecoratorContext | ClassAccessorDecoratorContext) => {

@@ -5,7 +5,10 @@ import type { App } from "../app";
 
 export type DockPosition = "center" | "left" | "right" | "top" | "bottom";
 
-export type DropTarget = { panelId: number; position: DockPosition | "float" } | null;
+export type DropTarget = null | {
+	panelId: number;
+	position: DockPosition | "float"
+};
 
 export type WindowOptions = {
 	float?: boolean | undefined;
@@ -23,16 +26,14 @@ type LayoutPlacement = {
 	}[];
 };
 
-export type WindowPlacement =
-	| { state: "floating"; bounds: WindowBounds }
-	| {
-		state: "docked";
-		panel: LayoutPanel;
-		path: LayoutPlacement[];
-		tabIndex: number;
-		activeWindow: Window<any> | undefined;
-		panelSize: number;
-	};
+export type WindowPlacement = { state: "floating"; bounds: WindowBounds } | {
+	state: "docked";
+	panel: LayoutPanel;
+	path: LayoutPlacement[];
+	tabIndex: number;
+	activeWindow: Window<any> | undefined;
+	panelSize: number;
+};
 
 
 type WindowOpenOptions<P extends object> = P & {
@@ -61,14 +62,14 @@ export class WindowManager {
 	public open<P extends object>(type: WindowType<P>, options: WindowOpenOptions<P> = {} as WindowOpenOptions<P>) {
 		const props = { ...type, ...options };
 
-		const found = props.singleInstance && this.windows.find(window => (window.component === props.component));
+		const found = props.singleInstance && this.windows.find(window => window.matches(props));
 
 		if (found) {
 			this.activateWindow(found);
 			return found as Window<P>;
 		}
 
-		const window = new Window(this, props);
+		const window = new props.type(this.app, props);
 		this.windows = [...this.windows, window];
 
 		if (props.float || (props.dockable === false))
@@ -82,17 +83,14 @@ export class WindowManager {
 	}
 
 	public close(window: Window<any>, force: boolean = false): void {
-		if(!force && !window.isClosable)
+		if (!force && !window.canClose)
 			return;
-		
+
 		if (!this.windows.includes(window))
 			return;
 
-		console.log("close", window, force);
-
 		this.detach(window);
 		this.windows = this.windows.filter(item => item !== window);
-		//window.onClose();
 	}
 
 	public activate(panel: LayoutPanel, window: Window<any>): void {
@@ -121,7 +119,7 @@ export class WindowManager {
 	}
 
 	public dock(window: Window<any>, target: LayoutPanel, position: DockPosition): void {
-		if(!window.dockable)
+		if (!window.dockable)
 			return;
 
 		const source = this.findPanel(window);
@@ -148,9 +146,9 @@ export class WindowManager {
 	}
 
 	public dockToRoot(window: Window<any>): void {
-		if(!window.dockable)
+		if (!window.dockable)
 			return;
-		
+
 		this.detach(window);
 		this.app.layout.children = [...this.app.layout.children, new LayoutPanel(this.app.layout, [window])];
 		window.state = "docked";

@@ -119,19 +119,32 @@ export class Storage<T extends {}> {
 
 const STORAGE_ID = Symbol("STORAGE_ID");
 
-export function storage<T extends Function>(value: T, ctx: ClassDecoratorContext): void;
-export function storage<T extends Function>(id?: string): (value: T, ctx: ClassDecoratorContext) => void;
-export function storage<T extends Function>(id?: string | T, ctx?: ClassDecoratorContext): any {
-	if (typeof id === "string")
-		return (value: T, ctx: ClassDecoratorContext) => {
-			ctx.metadata[STORAGE_ID] = id || value.name.toLowerCase();
-			observable(value as any, ctx);
-		};
+type Instance<T> = T extends new (...args: any[]) => infer R ? R : never;
 
-	ctx!.metadata[STORAGE_ID] = id!.name.toLowerCase();
-	observable(id! as any, ctx!);
+export function storage<T extends Function>(value: T, ctx: ClassDecoratorContext): void;
+export function storage<T extends Function>(id: string | ((item: Instance<T>) => string)): (value: T, ctx: ClassDecoratorContext) => void;
+export function storage<T extends Function>(id: string | ((item: Instance<T>) => string) | T, ctx?: ClassDecoratorContext): any {
+	if (ctx) {
+		ctx!.metadata[STORAGE_ID] = () => (id as Function).name.toLowerCase();
+		return observable(id! as any, ctx!);
+	}
+
+	return (value: T, ctx: ClassDecoratorContext) => {
+		if (typeof id === "string")
+			ctx.metadata[STORAGE_ID] = () => id;
+		else
+			ctx.metadata[STORAGE_ID] = (value: Instance<T>) => (id as Function)(value);
+		return observable(value as any, ctx);
+	};
 }
 
+const DEFAULT_VALUES = Symbol();
+
+const getDefaultValues = (obj: any) => {
+	if (!obj.constructor[DEFAULT_VALUES])
+		obj.constructor[DEFAULT_VALUES] = {};
+	return obj.constructor[DEFAULT_VALUES];
+}
 
 export const synced = <Class, T>(type: SerializableType<T>, id?: string | ((target: T) => string)) => (target: any, ctx: ClassAccessorDecoratorContext<Class, T>) => {
 	serializable(type)(target, ctx);
@@ -147,11 +160,15 @@ export const synced = <Class, T>(type: SerializableType<T>, id?: string | ((targ
 	const accessor = observable(target, ctx) as any;
 
 	ctx.addInitializer(function (this: any) {
+		const defaultValues = getDefaultValues(this);
+
+		if (ctx.name in this)
+			defaultValues[ctx.name] = this[ctx.name];
+
 		const item = localStorage.getItem(resolveId(this));
-		if (item) {
+
+		if (item)
 			this[ctx.name] = deserialize(type, JSON.parse(item));
-			console.log(this[ctx.name]);
-		}
 	});
 
 	return {
@@ -162,3 +179,8 @@ export const synced = <Class, T>(type: SerializableType<T>, id?: string | ((targ
 		}
 	};
 };
+
+export const resetStorage = (obj: object) => {
+	if (DEFAULT_VALUES in obj.constructor)
+		Object.assign(obj, getDefaultValues(obj));
+}

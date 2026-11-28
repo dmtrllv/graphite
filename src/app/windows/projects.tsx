@@ -1,13 +1,12 @@
 import { useState } from "react";
-import { useObservable } from "@reactive";
+import { computed, observable, useObservable } from "@reactive";
 import { cn, mapChildren } from "@utils";
 import { Window, type WindowComponent } from "../layout";
 import { TextInput } from "../ui/inputs/text";
-import { GraphEditorWindow } from "../editor/graph/editor-view";
 
 import "./styles/projects.scss";
 
-const ProjectManagerView: WindowComponent<{ openSidebar?: boolean }> = ({ window, app, openSidebar = false }) => {
+const ProjectManagerView: WindowComponent<{ openSidebar?: boolean }> = ({ app, openSidebar = false }) => {
 	const projectManager = useObservable(app.projectManager, { recursive: true });
 	const projects = projectManager.projects;
 
@@ -15,14 +14,9 @@ const ProjectManagerView: WindowComponent<{ openSidebar?: boolean }> = ({ window
 
 	const [name, setName] = useState("");
 
-	const load = (name: string) => projectManager.load(name).then(project => {
-		if (project) {
-			app.windowManager.open(GraphEditorWindow, { title: "World", graph: project.graphs.world });
-			window.close(true);
-		}
-	});
+	const load = (name: string) => projectManager.load(name);
 
-	const create = () => projectManager.create(name, false).then(ok => { ok && load(name); });
+	const create = () => projectManager.create(name, true);
 
 	return (
 		<div className="project-manager">
@@ -72,12 +66,18 @@ const SaveProjectView: WindowComponent = ({ window, app }) => {
 	)
 };
 
-export const ProjectManagerWindow = Window.create({
+@observable
+export class ProjectWindow extends Window<{ openSidebar?: boolean }> {
+	@computed
+	public override get canClose(): boolean {
+		return this.app.projectManager.loadedProject !== null;
+	}
+}
+
+export const ProjectManagerWindow = ProjectWindow.create({
 	title: "Projects",
-	singleInstance:
-		true,
+	singleInstance: true,
 	dockable: false,
-	isClosable: (editor) => !!editor.projectManager.loadedProject
 }, ProjectManagerView);
 
 export const SaveProjectWindow = Window.create({

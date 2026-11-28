@@ -3,15 +3,26 @@ import type { UUID } from "@utils";
 import { DateTime } from "@utils/date-time";
 import { observable } from "@reactive";
 import { serializable } from "@utils/serializable";
+import { storage, synced } from "./storage";
+
+@serializable
+export class ProjectSettings {
+
+}
 
 @observable
+@storage(project => project.info.name)
 export class Project {
 	public readonly info: ProjectInfo;
 	public readonly graphs: Graphite;
+	
+	@synced(ProjectSettings)
+	public accessor settings: ProjectSettings;
 
-	public constructor(info: ProjectInfo, graphs: Graphite) {
+	public constructor(info: ProjectInfo, graphs: Graphite, settings: ProjectSettings = new ProjectSettings()) {
 		this.info = info;
 		this.graphs = graphs;
+		this.settings = settings;
 	}
 }
 

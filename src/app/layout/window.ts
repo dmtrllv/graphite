@@ -1,5 +1,4 @@
 import type { App } from "../app";
-import type { WindowManager } from "./window-manager";
 import { observable } from "@reactive";
 
 export type WindowBounds = {
@@ -18,9 +17,10 @@ export type WindowType<P extends object = {}> = {
 	height?: number;
 	dockable?: boolean;
 	isClosable?: boolean | ((app: App) => boolean);
+	type: new (app: App, props: WindowType<P>) => Window<P>
 };
 
-type WindowCreateOptions = Omit<WindowType<any>, "component">;
+type WindowCreateOptions = Omit<WindowType<any>, "component" | "type">;
 
 export type WindowProps<P extends object = {}> = {
 	readonly window: Window<P>;
@@ -31,15 +31,18 @@ export type WindowComponent<P extends object = {}> = React.FC<WindowProps & Read
 
 @observable
 export class Window<P extends object = {}> {
-	public static readonly create = <P extends {}>(options: WindowCreateOptions, component: WindowComponent<P>): WindowType<P> => ({
-		...options,
-		component,
-	});
+	public static create<P extends {}>(this: typeof Window<P>, options: WindowCreateOptions, component: WindowComponent<P>): WindowType<P> {
+		return {
+			...options,
+			component,
+			type: this,
+		};
+	};
 
 	private static _idCounter = 0;
 
 	public readonly id: number = Window._idCounter++;
-	public readonly manager: WindowManager;
+	public readonly app: App;
 
 	@observable
 	public accessor title: string;
@@ -63,14 +66,16 @@ export class Window<P extends object = {}> {
 		height: 320
 	};
 
-	public readonly placementKey?: object | undefined;
+	public get canClose(): boolean {
+		return this.isClosable;
+	}
 
-	public constructor(manager: WindowManager, { dockable = true, isClosable = true, title, component, width = 640, height = 480, ...props }: WindowType<P>) {
-		this.manager = manager;
+	public constructor(app: App, { dockable = true, isClosable = true, title, component, width = 640, height = 480, ...props }: WindowType<P>) {
+		this.app = app;
 		this.title = title;
 		this.component = component;
 		this.dockable = dockable;
-		this.isClosable = typeof isClosable === "function" ? isClosable(manager.app) : isClosable;
+		this.isClosable = typeof isClosable === "function" ? isClosable(app) : isClosable;
 		this.props = props as P;
 
 		const x = (window?.innerWidth ?? width) / 2 - width / 2;
@@ -80,11 +85,23 @@ export class Window<P extends object = {}> {
 	}
 
 	public close(force: boolean = false) {
-		this.manager.close(this, force);
+		this.app.windowManager.close(this, force);
 	}
 
-	public render() {
+	public matches({ singleInstance, component, type, title }: WindowType<P> & P): unknown {
+		if (!singleInstance)
+			return false;
 
+		if (component !== this.component)
+			return false;
+
+		if (title !== this.title)
+			return false;
+
+		if (!(this instanceof type))
+			return false;
+
+		return true;
 	}
 }
 

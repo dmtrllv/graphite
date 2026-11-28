@@ -34,6 +34,8 @@ export const clampWindowSize = (rect: DOMRect, x: number, y: number, width: numb
 export const FloatingWindowView = ({ floatingWindow, onWindowDrag, onClose }: FloatingWindowProps) => {
 	const app = useApp();
 
+	const manager = app.windowManager;
+
 	useObservable(floatingWindow);
 
 	const resizeRef = useRef<ResizeRef>(null);
@@ -115,15 +117,15 @@ export const FloatingWindowView = ({ floatingWindow, onWindowDrag, onClose }: Fl
 		height: floatingWindow.bounds.height
 	};
 
-	const onPointerEnter = () => floatingWindow.manager.activateWindow(floatingWindow);
-	const onPointerDownCapture = () => floatingWindow.manager.activateWindow(floatingWindow);
+	const onPointerEnter = () => manager.activateWindow(floatingWindow);
+	const onPointerDownCapture = () => manager.activateWindow(floatingWindow);
 
 	return (
 		<WindowContext.Provider value={floatingWindow}>
 			<div className="floating-window" style={style} onPointerEnter={onPointerEnter} onPointerDownCapture={onPointerDownCapture}>
 				<div className="floating-title" onPointerDown={event => onWindowDrag(floatingWindow, event)}>
 					<span>{floatingWindow.title}</span>
-					{floatingWindow.isClosable && <button className="window-close" onPointerDown={event => event.stopPropagation()} onClick={() => onClose(floatingWindow)}>&times;</button>}
+					{floatingWindow.canClose && <button className="window-close" onPointerDown={event => event.stopPropagation()} onClick={() => onClose(floatingWindow)}>&times;</button>}
 				</div>
 				<div className="floating-content">
 					{Component && <Component app={app} window={floatingWindow} {...floatingWindow.props} />}

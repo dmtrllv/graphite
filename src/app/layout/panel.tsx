@@ -15,7 +15,9 @@ type PanelViewProps = {
 };
 
 export const PanelView = ({ panel, onWindowDrag, dropPosition }: PanelViewProps) => {
-	const editor = useApp();
+	const app = useApp();
+	const manager = app.windowManager;
+
 	useObservable(panel);
 
 	const activeWindow = panel.tabs[panel.activeTab];
@@ -24,19 +26,18 @@ export const PanelView = ({ panel, onWindowDrag, dropPosition }: PanelViewProps)
 	const className = useMemo(() => `panel${dropPosition ? ` drop-target drop-${dropPosition}` : ""}`, [dropPosition]);
 	const style = useMemo(() => ({ flex: `${panel.size} 1 0px` }), [panel.size]);
 
-	const onPointerEnter = () => activeWindow?.manager.activateWindow(activeWindow);
-	const onPointerDownCapture = () => activeWindow?.manager.activateWindow(activeWindow);
+	const onPointerDownCapture = () => activeWindow && manager.activateWindow(activeWindow);
 
 	return (
-		<div className={className} data-panel-id={panel.id} style={style} onPointerEnter={onPointerEnter} onPointerDownCapture={onPointerDownCapture}>
+		<div className={className} data-panel-id={panel.id} style={style} onPointerDownCapture={onPointerDownCapture}>
 			<div className="tab-titles">
 				{panel.tabs.map((tab, index) => {
 					const className = `title${panel.activeTab === index ? " active" : ""}`;
 
 					return (
-						<div key={tab.id} className={className} onClick={() => tab.manager.activateWindow(tab)} onPointerDown={event => onWindowDrag(tab, event)}>
+						<div key={tab.id} className={className} onClick={() => manager.activateWindow(tab)} onPointerDown={event => onWindowDrag(tab, event)}>
 							<span>{tab.title}</span>
-							<button className="window-close" onPointerDown={event => event.stopPropagation()} onClick={() => tab.manager.close(tab)}>
+							<button className="window-close" onPointerDown={event => event.stopPropagation()} onClick={() => manager.close(tab)}>
 								&times;
 							</button>
 						</div>
@@ -48,7 +49,7 @@ export const PanelView = ({ panel, onWindowDrag, dropPosition }: PanelViewProps)
 				{activeWindow && Component && (
 					<div className="tab active">
 						<WindowContext.Provider value={activeWindow}>
-							<Component editor={editor} window={activeWindow} {...activeWindow.props} />
+							<Component editor={app} window={activeWindow} {...activeWindow.props} />
 						</WindowContext.Provider>
 					</div>
 				)}

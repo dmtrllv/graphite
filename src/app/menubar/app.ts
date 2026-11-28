@@ -1,10 +1,9 @@
 import { Menubar, MenuItem, MenuSeparator } from "./menubar";
-import { GraphEditorWindow } from "../editor/graph/editor-view";
 import { ProjectManagerWindow } from "../windows";
 import { RecentProjectMenuItem } from "./recent-projects";
 import type { App } from "../app";
 
-export const createAppMenubar = ({ projectManager, windowManager, actions }: App) => new Menubar([
+export const createAppMenubar = ({ projectManager, windowManager, actions, editor }: App) => new Menubar([
 	new MenuItem("File", [
 		new MenuItem("New Project", () => { }),
 		MenuSeparator,
@@ -31,7 +30,7 @@ export const createAppMenubar = ({ projectManager, windowManager, actions }: App
 		new MenuItem("World Graph", () => {
 			const project = projectManager.loadedProject;
 			if (project)
-				windowManager.open(GraphEditorWindow, { title: "World", graph: project.graphs.world });
+				editor.openGraph(project.graphs.world)
 			//this.projectManager.openGraph(manager.openEditor(manager.worldGraph));
 		}),
 		//new MenuItem("new_pass_graph", "New Pass Graph", () => this.projectManager.createPassGraph()),

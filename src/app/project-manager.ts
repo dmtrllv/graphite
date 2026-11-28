@@ -3,6 +3,7 @@ import { Project, ProjectInfo } from "./project";
 import { Graphite } from "@graphite";
 import type { App } from "./app";
 import { arrayOf, synced } from "./storage";
+import { GraphEditorWindow } from "@editor/graph/editor-view";
 
 @observable
 export class ProjectManager {
@@ -42,8 +43,10 @@ export class ProjectManager {
 			return null;
 		const graphs = await Graphite.init(name);
 		const project = new Project(info, graphs);
-		this.app.windowManager.closeAll();
+		this.app.windowManager.closeAll(true);
 		this._activeProject = project;
+		document.title = `${name} - Graphite`;
+		this.app.editor.openGraph(project.graphs.world);
 		return project;
 	}
 
