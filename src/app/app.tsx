@@ -10,7 +10,6 @@ import type { Menubar } from "./menubar/menubar";
 import type { ProjectInfo } from "./project";
 import { ActionManager } from "./actions";
 import { ProjectManager } from "./project-manager";
-import { Storage } from "./storage";
 
 import "./app.scss";
 
@@ -24,12 +23,13 @@ export class App {
 		createRoot(root).render(app.render());
 		return app;
 	};
+	
+	//public readonly storage = new Storage<AppStorage>("graphite");
 
 	public readonly menubar: Menubar;
 	public readonly layout = new Layout(null);
 	public readonly windowManager = new WindowManager(this);
 
-	public readonly storage = new Storage<AppStorage>("graphite");
 	
 	public readonly actions = new ActionManager(this);
 	public readonly projectManager = new ProjectManager(this);

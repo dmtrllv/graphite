@@ -1,4 +1,8 @@
+import { observable } from "@reactive"
 import { assert } from "@utils";
+import { deserialize, serializable, type SerializableType } from "@utils/serializable";
+
+export * from "../utils/serializable";
 
 export class Storage<T extends {}> {
 	public readonly id: string;
@@ -20,7 +24,7 @@ export class Storage<T extends {}> {
 	}
 
 	private syncSubStorages() {
-		localStorage.setItem(this.subStoragesId, JSON.stringify(Array.from(this.keys)));
+		localStorage.setItem(this.subStoragesId, JSON.stringify(Array.from(this.subStorages.keys())));
 	}
 
 	private syncKeys() {
@@ -70,7 +74,7 @@ export class Storage<T extends {}> {
 		const k = `${this.id}.${key.toString()}`;
 		this.addKey(k);
 		const val = localStorage.getItem(k);
-		if (!val) {
+		if (val === null) {
 			localStorage.setItem(k, JSON.stringify(value));
 			return value;
 		}
@@ -81,7 +85,7 @@ export class Storage<T extends {}> {
 		const k = `${this.id}.${key.toString()}`;
 		this.addKey(k);
 		const val = localStorage.getItem(k);
-		if (!val) {
+		if (val === null) {
 			const val = insertCallback(key);
 			localStorage.setItem(k, JSON.stringify(val));
 			return val;
@@ -103,7 +107,7 @@ export class Storage<T extends {}> {
 	}
 
 	public clear(recursive: boolean = false) {
-		this.keys.forEach(localStorage.removeItem);
+		this.keys.forEach(key => localStorage.removeItem(key));
 		this.clearKeys();
 		if (recursive) {
 			this.subStorages.forEach((s) => s.clear(true));
@@ -112,3 +116,49 @@ export class Storage<T extends {}> {
 		}
 	}
 }
+
+const STORAGE_ID = Symbol("STORAGE_ID");
+
+export function storage<T extends Function>(value: T, ctx: ClassDecoratorContext): void;
+export function storage<T extends Function>(id?: string): (value: T, ctx: ClassDecoratorContext) => void;
+export function storage<T extends Function>(id?: string | T, ctx?: ClassDecoratorContext): any {
+	if (typeof id === "string")
+		return (value: T, ctx: ClassDecoratorContext) => {
+			ctx.metadata[STORAGE_ID] = id || value.name.toLowerCase();
+			observable(value as any, ctx);
+		};
+
+	ctx!.metadata[STORAGE_ID] = id!.name.toLowerCase();
+	observable(id! as any, ctx!);
+}
+
+
+export const synced = <Class, T>(type: SerializableType<T>, id?: string | ((target: T) => string)) => (target: any, ctx: ClassAccessorDecoratorContext<Class, T>) => {
+	serializable(type)(target, ctx);
+
+	const fieldId = id || ctx.name.toString();
+
+	const resolveId = (target: T) => {
+		const storageId = ctx.metadata[STORAGE_ID] || (target as any).constructor.name.toLowerCase();
+		const key = typeof fieldId === "function" ? fieldId(target) : fieldId;
+		return `${storageId}.${key}`;
+	};
+
+	const accessor = observable(target, ctx) as any;
+
+	ctx.addInitializer(function (this: any) {
+		const item = localStorage.getItem(resolveId(this));
+		if (item) {
+			this[ctx.name] = deserialize(type, JSON.parse(item));
+			console.log(this[ctx.name]);
+		}
+	});
+
+	return {
+		...accessor,
+		set(this: any, next: unknown) {
+			localStorage.setItem(resolveId(this), JSON.stringify(next));
+			accessor.set.call(this, next);
+		}
+	};
+};

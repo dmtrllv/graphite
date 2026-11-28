@@ -40,7 +40,7 @@ const ProjectManagerView: WindowComponent<{ openSidebar?: boolean }> = ({ window
 							{val.name}
 						</div>
 						<div className="date">
-							{val.saved}
+							{val.saved.toString()}
 						</div>
 					</div>
 				))}

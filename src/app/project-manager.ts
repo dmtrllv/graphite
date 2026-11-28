@@ -1,24 +1,15 @@
 import { computed, observable } from "@reactive";
-import { Project, type ProjectInfo } from "./project";
+import { Project, ProjectInfo } from "./project";
 import { Graphite } from "@graphite";
 import type { App } from "./app";
+import { arrayOf, synced } from "./storage";
 
 @observable
 export class ProjectManager {
 	public readonly app: App;
 
-	@observable
-	private accessor _projects: Readonly<ProjectInfo>[];
-
-	@computed
-	public get projects(): Readonly<ProjectInfo>[] {
-		return [...this._projects];
-	}
-
-	private set projects(projects: Readonly<ProjectInfo>[]) {
-		this._projects = projects;
-		this.app.storage.set("savedProjects", this._projects);
-	}
+	@synced(arrayOf(ProjectInfo))
+	public accessor projects: Readonly<ProjectInfo>[] = [];
 
 	@observable
 	private accessor _activeProject: Project | null = null;
@@ -35,7 +26,6 @@ export class ProjectManager {
 
 	public constructor(app: App) {
 		this.app = app;
-		this._projects = this.app.storage.getOr("savedProjects", []);
 	}
 
 	public save() {
@@ -51,26 +41,21 @@ export class ProjectManager {
 		if (!info)
 			return null;
 		const graphs = await Graphite.init(name);
-		const project = new Project({ name, created: "", id: crypto.randomUUID(), saved: "" }, graphs);
+		const project = new Project(info, graphs);
 		this.app.windowManager.closeAll();
 		this._activeProject = project;
 		return project;
 	}
 
 	public async create(name: string, load: boolean = true): Promise<boolean> {
-		if (!this.projects.find(p => p.name === name)) {
-			const info = {
-				id: crypto.randomUUID(),
-				saved: "",
-				created: "",
-				name
-			};
-			this.projects = [info, ...this._projects];
-			if (load)
-				return !!this.load(name);
+		if (this.projects.find(p => p.name === name))
+			return false;
 
-			return true;
-		}
-		return false;
+		this.projects = [ProjectInfo.create(name), ...this.projects];
+
+		if (load)
+			return this.load(name).then(r => !!r);
+
+		return true;
 	}
 }

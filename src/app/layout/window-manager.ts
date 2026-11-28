@@ -282,11 +282,9 @@ export class WindowManager {
 		this.normalize(parent);
 	}
 
-	public closeAll(): void {
+	public closeAll(force: boolean = false): void {
 		for (const window of [...this.windows])
-			this.close(window);
-
-		this.windows = [];
+			this.close(window, force);
 	}
 
 	public activateWindow(window: Window<any>): void {

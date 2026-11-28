@@ -56,7 +56,12 @@ export class Window<P extends object = {}> {
 	public accessor state: WindowState = "docked";
 
 	@observable
-	public accessor bounds: WindowBounds = { x: 80, y: 80, width: 480, height: 320 };
+	public accessor bounds: WindowBounds = {
+		x: 80,
+		y: 80,
+		width: 480,
+		height: 320
+	};
 
 	public readonly placementKey?: object | undefined;
 
@@ -74,7 +79,13 @@ export class Window<P extends object = {}> {
 		this.bounds = { width, height, x, y };
 	}
 
-	public readonly close = (force: boolean = false) => this.manager.close(this, force);
+	public close(force: boolean = false) {
+		this.manager.close(this, force);
+	}
+
+	public render() {
+
+	}
 }
 
 export type WindowState = "docked" | "floating";
