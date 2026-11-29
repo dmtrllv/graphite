@@ -1,14 +1,12 @@
 import type { Graph } from "@graphite/graph";
 import { mapChildren } from "@utils";
 import { NodeView } from "./nodes";
-import { useRef, useState, useSyncExternalStore } from "react";
-import { useMouseMove } from "../../ui/hooks";
 import { Window, type WindowOpenOptions } from "../../layout";
 import { observable } from "@reactive";
+import { useGraphEditor } from "@editor/graph/editor";
+import { useRef } from "react";
 
 import "./styles/editor.scss";
-
-const useGraphStore = (graph: Graph) => useSyncExternalStore(graph.subscribe, graph.getRevision);
 
 export type GraphEditorProps = {
 	graph: Graph;
@@ -17,23 +15,19 @@ export type GraphEditorProps = {
 @observable
 export class GraphEditorWindow extends Window<GraphEditorProps> {
 	public override matches({ graph }: WindowOpenOptions<GraphEditorProps>) {
-		return this._props.graph === graph;;
+		return this._props.graph === graph;
 	}
 
 	public override render({ graph }: GraphEditorProps): React.ReactNode {
-		useGraphStore(graph);
-
-		const [scale, _setScale] = useState(1);
-
-		const canvas = useRef<HTMLCanvasElement>(null);
-
-		const { position, startMouseMove } = useMouseMove([0, 0], undefined, undefined, undefined, 1);
-
+		const { editor, startMouseMove } = useGraphEditor(graph);
+		const ref = useRef<any>(null);
 		return (
 			<div className="graph-editor">
-				<div className="renderer" style={{ scale }} onMouseDown={startMouseMove}>
-					<canvas ref={canvas} />
-					<div className="nodes" style={{ left: position[0], top: position[1] }}>
+				<div><button onClick={() => ref.current = open(window.location.href, undefined, "popup")}>detatch</button></div>
+				<div><button onClick={() => ref.current.close()}>close</button></div>
+				<div className="renderer" style={{ scale: editor.scale }} onMouseDown={startMouseMove}>
+					<canvas ref={editor.canvas} />
+					<div className="nodes" style={{ left: `calc(${editor.offset[0]}px + 50%)`, top: `calc(${editor.offset[1]}px + 50%)` }}>
 						{mapChildren(graph.nodes, (node) => <NodeView node={node} />)}
 					</div>
 				</div>

@@ -6,7 +6,7 @@ import { Toggle } from "../ui/inputs";
 
 import "./styles/settings.scss";
 
-const Preferences = ({ settings }: { settings: Settings }) => {
+const Preferences = ({ }: { settings: Settings }) => {
 	return (
 		<>
 			<div className="input-field">
@@ -16,7 +16,7 @@ const Preferences = ({ settings }: { settings: Settings }) => {
 	);
 };
 
-const Graph = ({ settings }: { settings: Settings }) => {
+const Graph = ({ }: { settings: Settings }) => {
 	
 
 	return (
@@ -26,7 +26,7 @@ const Graph = ({ settings }: { settings: Settings }) => {
 	);
 };
 
-const Keyboard = ({ settings }: { settings: Settings }) => {
+const Keyboard = ({ }: { settings: Settings }) => {
 	
 	return (
 		<>
@@ -38,11 +38,13 @@ const Keyboard = ({ settings }: { settings: Settings }) => {
 };
 
 const App = ({ settings }: { settings: Settings }) => {
-	
 	return (
 		<>
 			<div className="input-field">
 				<Toggle label="Open last project" value={settings.openLastProject} onChange={v => settings.openLastProject = v} />
+			</div>
+			<div className="input-field">
+				<Toggle label="Auto hide menubar" value={settings.autoHideMenu} onChange={v => settings.autoHideMenu = v} />
 			</div>
 		</>
 	);

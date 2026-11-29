@@ -1,6 +1,6 @@
 import { observable } from "@reactive"
 import { assert } from "@utils";
-import { deserialize, serializable, type SerializableType } from "@utils/serializable";
+import { deserialize, serializable, type Deserializer, type SerializableType } from "@utils/serializable";
 
 export * from "../utils/serializable";
 
@@ -120,10 +120,10 @@ export class Storage<T extends {}> {
 const STORAGE_ID = Symbol("STORAGE_ID");
 
 type Instance<T> = T extends new (...args: any[]) => infer R ? R : never;
-
+// TODO: fix deserializer
 export function storage<T extends Function>(value: T, ctx: ClassDecoratorContext): void;
-export function storage<T extends Function>(id: string | ((item: Instance<T>) => string)): (value: T, ctx: ClassDecoratorContext) => void;
-export function storage<T extends Function>(id: string | ((item: Instance<T>) => string) | T, ctx?: ClassDecoratorContext): any {
+export function storage<T extends new (...args: any) => any>(id: string | ((item: Instance<T>) => string), deserializer?: Deserializer<T>): (value: T, ctx: ClassDecoratorContext) => void;
+export function storage<T>(id: any, ctx?: any): any {
 	if (ctx) {
 		ctx!.metadata[STORAGE_ID] = () => (id as Function).name.toLowerCase();
 		return observable(id! as any, ctx!);

@@ -4,4 +4,7 @@ import { storage, synced } from "./storage";
 export class Settings {
 	@synced(Boolean)
 	public accessor openLastProject: boolean = false;
+
+	@synced(Boolean)
+	public accessor autoHideMenu: boolean = false;
 }

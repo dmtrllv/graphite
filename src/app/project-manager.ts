@@ -5,7 +5,7 @@ import type { App } from "./app";
 import { arrayOf, synced } from "./storage";
 import type { UUID } from "@utils";
 import { ProjectManagerWindow } from "./windows";
-import { GraphEditorWindow } from "@editor/graph/editor";
+import { GraphEditorWindow } from "@editor/graph/editor-window";
 
 @observable
 export class ProjectManager {

@@ -1,5 +1,5 @@
 import { assert } from "@utils";
-import { createContext, useContext } from "react";
+import { createContext, createElement, useContext } from "react";
 import { createRoot } from "react-dom/client";
 import { ProjectManagerWindow } from "./windows";
 import { createAppMenubar } from "./menubar/app";
@@ -11,9 +11,10 @@ import type { ProjectInfo } from "./project";
 import { ActionManager } from "./actions";
 import { ProjectManager } from "./project-manager";
 import { Settings } from "./settings";
+import { Editor } from "@editor/editor";
+import { useObservable } from "@reactive";
 
 import "./app.scss";
-import { Editor } from "@editor/editor";
 
 const AppContext = createContext<App | null>(null);
 
@@ -21,7 +22,8 @@ export const useApp = () => assert.notNull(useContext(AppContext));
 
 export class App {
 	public static readonly run = (root: HTMLElement) => {
-		createRoot(root).render(new App().render());
+		const app = new App();
+		createRoot(root).render(createElement(() => app.render()));
 	};
 
 	public readonly menubar: Menubar;
@@ -49,10 +51,11 @@ export class App {
 	}
 
 	private readonly render = () => {
+		useObservable(this.settings);
 		return (
 			<AppContext value={this}>
 				<div className="app">
-					<MenuBarView menubar={this.menubar} />
+					<MenuBarView menubar={this.menubar} autoHide={this.settings.autoHideMenu} />
 					<div className="editor">
 						<Workspace app={this} />
 					</div>

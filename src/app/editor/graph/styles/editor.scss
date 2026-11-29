@@ -19,6 +19,7 @@
 			.node {
 				position: absolute;
 				background-color: transparent;
+				transform: translate(-50%, -50%);
 
 				--node-color: var(--bg-2);
 
