@@ -40,7 +40,7 @@ export class App {
 		if (this.settings.openLastProject) {
 			const firstProject = this.projectManager.projects[0];
 			if (firstProject) {
-				this.projectManager.load(firstProject.name);
+				this.projectManager.load(firstProject.id);
 				return;
 			}
 		}

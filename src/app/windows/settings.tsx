@@ -1,5 +1,4 @@
 import { mapChildren } from "@utils";
-
 import { observable } from "@reactive";
 import { Window } from "../layout";
 import type { Settings } from "../settings";
@@ -65,6 +64,9 @@ export class SettingsWindow extends Window<SettingsWindowProps> {
 
 	protected override render({ tab }: SettingsWindowProps) {
 		const Component = SETTINGS[tab!];
+
+		this.useTitle(`Settings - ${tab}`);
+
 		return (
 			<div className="settings-view">
 				<div className="tabs">

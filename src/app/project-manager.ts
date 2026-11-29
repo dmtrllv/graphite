@@ -3,13 +3,20 @@ import { Project, ProjectInfo } from "./project";
 import { Graphite } from "@graphite";
 import type { App } from "./app";
 import { arrayOf, synced } from "./storage";
+import type { UUID } from "@utils";
+import { ProjectManagerWindow } from "./windows";
+import { GraphEditorWindow } from "@editor/graph/editor";
 
 @observable
 export class ProjectManager {
 	public readonly app: App;
 
 	@synced(arrayOf(ProjectInfo))
-	public accessor projects: Readonly<ProjectInfo>[] = [];
+	private accessor _projects: Readonly<ProjectInfo>[] = [];
+
+	public get projects(): Readonly<ProjectInfo>[] {
+		return [...this._projects];
+	}
 
 	@observable
 	private accessor _activeProject: Project | null = null;
@@ -28,36 +35,86 @@ export class ProjectManager {
 		this.app = app;
 	}
 
-	public save() {
+	public save(project: Project) {
+		if (!project)
+			return false;
 
+		return false;
 	}
 
-	public saveAs(_name: string) {
+	public saveAs(name: string, project: Project): boolean {
+		if (!project)
+			return false;
 
+		return false;
 	}
 
-	public async load(name: string): Promise<Project | null> {
-		const info = this.projects.find(p => p.name === name);
+	public async load(id: UUID): Promise<Project | null> {
+		const info = this._projects.find(p => p.id === id);
+
 		if (!info)
 			return null;
-		const graphs = await Graphite.init(name);
+
+		if (info.id === this._activeProject?.info.id)
+			return this._activeProject;
+
+		const graphs = await Graphite.init(info.name);
 		const project = new Project(info, graphs);
+
 		this.app.windowManager.closeAll(true);
+
+		const projects = [...this._projects];
+		const index = projects.indexOf(info);
+		projects.splice(index, 1);
+		this._projects = [info, ...projects];
+
 		this._activeProject = project;
-		document.title = `${name} - Graphite`;
+
+		document.title = `${info.name} - Graphite`;
+
 		this.app.editor.openGraph(project.graphs.world);
+
 		return project;
 	}
 
 	public async create(name: string, load: boolean = true): Promise<boolean> {
-		if (this.projects.find(p => p.name === name))
+		if (this._projects.find(p => p.name === name))
 			return false;
 
-		this.projects = [ProjectInfo.create(name), ...this.projects];
+		const info = ProjectInfo.create(name);
+		this._projects = [info, ...this._projects];
 
 		if (load)
-			return this.load(name).then(r => !!r);
+			return this.load(info.id).then(r => !!r);
 
 		return true;
+	}
+
+	public async delete(id: UUID) {
+		const project = this._projects.find(p => p.id === id);
+
+		if (!project)
+			return false;
+
+		if (!await this.app.windowManager.confirm(`Are you sure you want to delete ${project.name}?`))
+			return false;
+
+		const index = this._projects.indexOf(project);
+
+		if (index > -1) {
+			const projects = [...this._projects];
+			projects.splice(index, 1);
+			this._projects = projects;
+
+			if (this._activeProject?.info === project) {
+				this._activeProject = null
+				this.app.windowManager.closeAll(GraphEditorWindow, true);
+				this.app.windowManager.open(ProjectManagerWindow, {});
+			}
+
+			return true;
+		}
+
+		return false;
 	}
 }

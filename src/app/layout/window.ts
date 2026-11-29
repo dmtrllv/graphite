@@ -2,6 +2,7 @@ import type { App } from "../app";
 import { computed, observable, useObservable } from "@reactive";
 import { clamp } from "@utils";
 import type React from "react";
+import { useEffect } from "react";
 
 export type WindowBounds = {
 	minWidth: number;
@@ -54,6 +55,13 @@ export abstract class Window<P extends object = {}> {
 
 	@observable
 	public accessor title: string = this.constructor.name;
+
+	protected useTitle(title: string) {
+		useEffect(() => {
+			if(this.title !== title)
+				this.title = title;
+		}, [title]);
+	}
 
 	@computed
 	public get canLock() {

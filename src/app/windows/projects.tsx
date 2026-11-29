@@ -27,8 +27,6 @@ export class ProjectManagerWindow extends Window<{ openSidebar?: boolean }> {
 
 		const [name, setName] = useState("");
 
-		const load = (name: string) => projectManager.load(name);
-
 		const create = () => projectManager.create(name, true);
 
 		return (
@@ -42,12 +40,15 @@ export class ProjectManagerWindow extends Window<{ openSidebar?: boolean }> {
 					)}
 					<button onClick={() => setSidebarOpen(true)}>New</button>
 					{mapChildren(projects, val => (
-						<div className="item" onClick={() => load(val.name)}>
+						<div className="item" onClick={() => projectManager.load(val.id)}>
 							<div className="name">
 								{val.name}
 							</div>
 							<div className="date">
 								{val.saved.toString()}
+							</div>
+							<div onClick={(e) => { e.stopPropagation(); projectManager.delete(val.id); }}>
+								delete
 							</div>
 						</div>
 					))}

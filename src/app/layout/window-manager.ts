@@ -2,6 +2,7 @@ import { observable } from "@reactive";
 import { Layout, LayoutPanel } from "./layout";
 import { Window, type WindowBounds, type WindowOpenOptions } from "./window";
 import type { App } from "../app";
+import { ConfirmWindow, type ConfirmProps } from "./confirm-window";
 
 export type DockPosition = "center" | "left" | "right" | "top" | "bottom";
 
@@ -35,6 +36,8 @@ export type WindowPlacement = { state: "floating"; bounds: WindowBounds } | {
 	panelSize: number;
 };
 
+export type ConfirmOptions = Omit<ConfirmProps, "onResponse" | "message">;
+
 @observable
 export class WindowManager {
 	public readonly app: App;
@@ -47,6 +50,16 @@ export class WindowManager {
 
 	public constructor(app: App) {
 		this.app = app;
+	}
+
+	public confirm(message: string, options: ConfirmOptions = {}) {
+		return new Promise<boolean>(res => {
+			this.open(ConfirmWindow, {
+				...options,
+				message,
+				onResponse: res
+			});
+		});
 	}
 
 	public open<P extends object, Args extends any[]>(type: new (app: App, options: WindowOpenOptions<P>, ...args: Args) => Window<P>, options: WindowOpenOptions<P>, ...args: Args) {
@@ -277,9 +290,18 @@ export class WindowManager {
 		this.normalize(parent);
 	}
 
-	public closeAll(force: boolean = false): void {
-		for (const window of [...this.windows])
-			this.close(window, force);
+	public closeAll(force?: boolean): void;
+	public closeAll(type: typeof Window<any>, force: boolean): void;
+	public closeAll(forceOrType: boolean | typeof Window<any> = Window, force: boolean = false): void {
+		if (typeof forceOrType === "function") {
+			for (const window of [...this.windows])
+				if (window instanceof forceOrType)
+					this.close(window, force);
+		} else {
+			force = forceOrType;
+			for (const window of [...this.windows])
+				this.close(window, force);
+		}
 	}
 
 	public activateWindow(window: Window<any>): void {
