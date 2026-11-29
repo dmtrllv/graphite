@@ -1,136 +1,119 @@
 import React, { createContext, useContext, useRef } from "react";
-import { Window } from "./window";
+import { Window, type WindowBounds } from "./window";
 import { useObservable } from "@reactive";
 import { useApp } from "../app";
-import { clamp } from "@utils";
+import { clamp, cn, stopPropagation } from "@utils";
+import { Lock } from "../ui/icons/lock";
 
-type ResizeDirection = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
+type ResizeDirection = (typeof DIRECTIONS)[number];
+
+const DIRECTIONS = ["n", "s", "e", "w", "ne", "nw", "se", "sw"] as const;
 
 export type FloatingWindowProps = {
 	floatingWindow: Window;
 	onWindowDrag: (window: Window, event: React.PointerEvent) => void;
-	onClose: (window: Window) => void;
 };
 
 type ResizeRef = {
 	direction: ResizeDirection;
 	startX: number;
 	startY: number;
-	bounds: Window["bounds"];
+	bounds: WindowBounds;
 } | null;
 
-export const clampWindowPosition = (rect: DOMRect, x: number, y: number, width: number, height: number) => ({
-	x: clamp(x, rect.x, rect.x + rect.width - width),
-	y: clamp(y, 0, rect.height - height),
-	width,
-	height
-})
-
-export const clampWindowSize = (rect: DOMRect, x: number, y: number, width: number, height: number) => ({
-	width: clamp(width, 0, rect.width - x),
-	height: clamp(height, 0, rect.height - y),
-})
-
-export const FloatingWindowView = ({ floatingWindow, onWindowDrag, onClose }: FloatingWindowProps) => {
+export const FloatingWindowView = ({ floatingWindow: window, onWindowDrag }: FloatingWindowProps) => {
 	const app = useApp();
 
 	const manager = app.windowManager;
 
-	useObservable(floatingWindow);
-
 	const resizeRef = useRef<ResizeRef>(null);
-	const Component = floatingWindow.component;
 
-	const onResizeStart = (direction: ResizeDirection, event: React.PointerEvent<HTMLDivElement>) => {
-		event.preventDefault();
-		event.stopPropagation();
-		event.currentTarget.setPointerCapture(event.pointerId);
+	const onResizeStart = (direction: ResizeDirection, e: React.PointerEvent<HTMLDivElement>) => {
+		e.preventDefault();
+		e.stopPropagation();
+		e.currentTarget.setPointerCapture(e.pointerId);
 
 		resizeRef.current = {
 			direction,
-			startX: event.clientX,
-			startY: event.clientY,
-			bounds: { ...floatingWindow.bounds }
+			startX: e.clientX,
+			startY: e.clientY,
+			bounds: { ...window.bounds }
 		};
 	};
-
-	const onResizeMove = (event: React.PointerEvent<HTMLDivElement>) => {
+	const onResizeMove = (e: React.PointerEvent<HTMLDivElement>) => {
 		const resize = resizeRef.current;
 
 		if (!resize)
 			return;
 
-		const el = event.target as HTMLElement;
+		const rect = e.currentTarget.parentElement!.parentElement!.getBoundingClientRect();
 
 		const { direction, bounds } = resize;
-		const deltaX = event.clientX - resize.startX;
-		const deltaY = event.clientY - resize.startY;
-		const minWidth = 180;
-		const minHeight = 120;
+
+		const deltaX = e.clientX - resize.startX;
+		const deltaY = e.clientY - resize.startY;
+
+		const parentWidth = rect.width;
+		const parentHeight = rect.height;
 
 		let { x, y, width, height } = bounds;
 
-		if (direction.includes("e"))
-			width = Math.max(minWidth, bounds.width + deltaX);
+		if (direction.includes("e")) {
+			const maxWidth = Math.min(bounds.maxWidth, parentWidth - bounds.x);
+			width = clamp(bounds.width + deltaX, bounds.minWidth, maxWidth);
+		}
 
-		if (direction.includes("s"))
-			height = Math.max(minHeight, bounds.height + deltaY);
+		if (direction.includes("s")) {
+			const maxHeight = Math.min(bounds.maxHeight, parentHeight - bounds.y);
+			height = clamp(bounds.height + deltaY, bounds.minHeight, maxHeight);
+		}
 
 		if (direction.includes("w")) {
-			width = Math.max(minWidth, bounds.width - deltaX);
-			x = bounds.x + bounds.width - width;
+			const right = bounds.x + bounds.width;
+			const maxWidth = Math.min(bounds.maxWidth, right);
+			width = clamp(bounds.width - deltaX, bounds.minWidth, maxWidth);
+			x = right - width;
 		}
 
 		if (direction.includes("n")) {
-			height = Math.max(minHeight, bounds.height - deltaY);
-			y = bounds.y + bounds.height - height;
+			const bottom = bounds.y + bounds.height;
+			const maxHeight = Math.min(bounds.maxHeight, bottom);
+			height = clamp(bounds.height - deltaY, bounds.minHeight, maxHeight);
+			y = bottom - height;
 		}
 
-		const rect = el.parentElement!.parentElement!.getBoundingClientRect();
-
-		if (direction.includes("n") && y <= 0) {
-			y = 0;
-			height = bounds.y + bounds.height;
-		}
-
-		if (direction.includes("w") && x <= rect.x) {
-			x = rect.x;
-			width = bounds.x + bounds.width - rect.x;
-		}
-
-		const p = clampWindowPosition(rect, x, y, width, height);
-		const s = clampWindowSize(rect, p.x, p.y, width, height);
-
-		floatingWindow.bounds = {
-			...p,
-			...s,
-		};
+		window.bounds = { x, y, width, height };
 	};
 
 	const onResizeEnd = () => resizeRef.current = null;
-	const directions: ResizeDirection[] = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
+	const onPointerDownCapture = () => manager.activateWindow(window);
+
+	const { bounds, title, canClose, locked } = useObservable(window);
 
 	const style = {
-		left: floatingWindow.bounds.x,
-		top: floatingWindow.bounds.y,
-		width: floatingWindow.bounds.width,
-		height: floatingWindow.bounds.height
+		left: bounds.x,
+		top: bounds.y,
+		width: bounds.width,
+		height: bounds.height
 	};
 
-	const onPointerEnter = () => manager.activateWindow(floatingWindow);
-	const onPointerDownCapture = () => manager.activateWindow(floatingWindow);
+	const toggleLock = () => window.locked = !locked;
+
 
 	return (
-		<WindowContext.Provider value={floatingWindow}>
-			<div className="floating-window" style={style} onPointerEnter={onPointerEnter} onPointerDownCapture={onPointerDownCapture}>
-				<div className="floating-title" onPointerDown={event => onWindowDrag(floatingWindow, event)}>
-					<span>{floatingWindow.title}</span>
-					{floatingWindow.canClose && <button className="window-close" onPointerDown={event => event.stopPropagation()} onClick={() => onClose(floatingWindow)}>&times;</button>}
+		<WindowContext.Provider value={window}>
+			<div className="floating-window" style={style} onPointerDownCapture={onPointerDownCapture}>
+				<div className="floating-title" onPointerDown={event => onWindowDrag(window, event)}>
+					<span>{title}</span>
+					<div className="buttons">
+						{window.canLock && <div className={cn("lock", { locked })} onPointerDown={stopPropagation} onClick={toggleLock}><Lock /></div>}
+						{canClose && <div className="close" onPointerDown={stopPropagation} onClick={() => window.close()} />}
+					</div>
 				</div>
 				<div className="floating-content">
-					{Component && <Component app={app} window={floatingWindow} {...floatingWindow.props} />}
+					{Window.render(window)}
 				</div>
-				{directions.map(direction => (
+				{DIRECTIONS.map(direction => (
 					<div key={direction} className={`resize-handle resize-${direction}`} onPointerDown={event => onResizeStart(direction, event)} onPointerMove={onResizeMove} onPointerUp={onResizeEnd} onPointerCancel={onResizeEnd} />
 				))}
 			</div>

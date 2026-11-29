@@ -33,13 +33,9 @@ interface MapChildrenFn {
 	<T extends object>(object: T, mapper: <K extends keyof T>(value: T[K], key: K, index: number) => (JSX.Element | null)): (JSX.Element | null)[];
 }
 
-export const stopPropagation = (e: React.UIEvent) => {
-	e.stopPropagation();
-};
+export const stopPropagation = (e: React.UIEvent) => e.stopPropagation();
 
-export const stopDefault = (e: React.UIEvent) => {
-	e.preventDefault();
-};
+export const stopDefault = (e: React.UIEvent) => e.preventDefault();
 
 export const cn = (className: string, props: Record<string, string | number | boolean | undefined | null>, ...additional: (string | null | undefined)[]) => {
 	const names = [className, ...additional.filter(a => !!a?.trim())];

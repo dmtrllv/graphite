@@ -45,7 +45,7 @@ export class App {
 			}
 		}
 
-		this.windowManager.open(ProjectManagerWindow);
+		this.windowManager.open(ProjectManagerWindow, {});
 	}
 
 	private readonly render = () => {

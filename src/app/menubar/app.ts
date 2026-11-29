@@ -13,7 +13,7 @@ export const createAppMenubar = ({ projectManager, windowManager, actions, edito
 		}),
 		MenuSeparator,
 		new MenuItem("Open", () => {
-			windowManager.open(ProjectManagerWindow)
+			windowManager.open(ProjectManagerWindow, {  })
 			//this.windowManager.open("Projects", "projects", { manager: this.projectManager }, { singleInstance: true, float: true })
 		}),
 		new RecentProjectMenuItem(projectManager),

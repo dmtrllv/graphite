@@ -1,11 +1,12 @@
 import React, { useCallback, useRef, useState } from "react";
 import { useEvent } from "../ui/hooks";
 import { LayoutView } from "./layout-view";
-import { clampWindowPosition, FloatingWindowView } from "./window-view";
+import {  FloatingWindowView } from "./window-view";
 import type { DropTarget, DockPosition } from "./window-manager";
 import { useObservable } from "@reactive";
 import type { App } from "../app";
 import type { Window } from "./window";
+import { clamp } from "@utils";
 
 import "./styles/workspace.scss";
 
@@ -22,6 +23,15 @@ type DragState = {
 type WorkspaceProps = {
 	app: App;
 };
+
+
+export const clampWindowPosition = (rect: DOMRect, x: number, y: number, width: number, height: number) => ({
+	x: clamp(x, rect.x, rect.x + rect.width - width),
+	y: clamp(y, 0, rect.height - height),
+	width,
+	height
+});
+
 
 export const Workspace = ({ app }: WorkspaceProps) => {
 	useObservable(app.windowManager);
@@ -81,7 +91,10 @@ export const Workspace = ({ app }: WorkspaceProps) => {
 			const rect = workspaceRef.current!.getBoundingClientRect();
 
 			targetWindow.bounds = clampWindowPosition(rect, x + deltaX, y + deltaY, width, height);
-		}
+		} 
+		
+		if(targetWindow.locked)
+			return;
 
 		const element = document.elementFromPoint(pointerEvent.clientX, pointerEvent.clientY);
 		const panelElement = element?.closest<HTMLElement>("[data-panel-id]");
@@ -160,7 +173,7 @@ export const Workspace = ({ app }: WorkspaceProps) => {
 				if (target.position === "float") {
 					const rect = workspaceRef.current?.getBoundingClientRect();
 
-					app.windowManager.float(targetWindow, {
+					app.windowManager.undock(targetWindow, {
 						x: pointerEvent.clientX - (rect?.left ?? 0) - 140,
 						y: pointerEvent.clientY - (rect?.top ?? 0) - 16
 					});
@@ -170,7 +183,7 @@ export const Workspace = ({ app }: WorkspaceProps) => {
 			} else if (drag.sourceState === "docked") {
 				const rect = workspaceRef.current?.getBoundingClientRect();
 
-				app.windowManager.float(targetWindow, {
+				app.windowManager.undock(targetWindow, {
 					x: pointerEvent.clientX - (rect?.left ?? 0) - 140,
 					y: pointerEvent.clientY - (rect?.top ?? 0) - 16
 				});
@@ -205,7 +218,7 @@ export const Workspace = ({ app }: WorkspaceProps) => {
 			<LayoutView layout={app.layout} onWindowDrag={onWindowDrag} dropTarget={dropTarget} />
 			<div className={`floating-windows${isDragging ? " dragging" : ""}`}>
 				{app.windowManager.floatingWindows.map(floatingWindow => (
-					<FloatingWindowView key={floatingWindow.id} floatingWindow={floatingWindow} onWindowDrag={onWindowDrag} onClose={window => app.windowManager.close(window)} />
+					<FloatingWindowView key={floatingWindow.id} floatingWindow={floatingWindow} onWindowDrag={onWindowDrag} />
 				))}
 			</div>
 		</div>

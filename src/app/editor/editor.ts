@@ -1,6 +1,6 @@
 import type { Graph } from "@graphite/graph";
 import type { App } from "../app";
-import { GraphEditorWindow } from "@editor/graph/editor-view";
+import { GraphEditorWindow } from "@editor/graph/editor";
 
 export class Editor {
 	public readonly app: App;
@@ -10,6 +10,6 @@ export class Editor {
 	}
 
 	public openGraph(graph: Graph) {
-		this.app.windowManager.open(GraphEditorWindow, { title: graph.name, graph });
+		this.app.windowManager.open(GraphEditorWindow, { title: graph.name, graph, docked: true });
 	}
 }

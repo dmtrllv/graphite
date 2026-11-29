@@ -1,6 +1,6 @@
 import { observable } from "@reactive";
 import { Layout, LayoutPanel } from "./layout";
-import { Window, type WindowBounds, type WindowType } from "./window";
+import { Window, type WindowBounds, type WindowOpenOptions } from "./window";
 import type { App } from "../app";
 
 export type DockPosition = "center" | "left" | "right" | "top" | "bottom";
@@ -35,14 +35,6 @@ export type WindowPlacement = { state: "floating"; bounds: WindowBounds } | {
 	panelSize: number;
 };
 
-
-type WindowOpenOptions<P extends object> = P & {
-	title?: string;
-	float?: boolean;
-	width?: number;
-	height?: number;
-}
-
 @observable
 export class WindowManager {
 	public readonly app: App;
@@ -57,25 +49,23 @@ export class WindowManager {
 		this.app = app;
 	}
 
-	public open(type: WindowType<{}>): Window<{}>;
-	public open<P extends object>(type: WindowType<P>, options: WindowOpenOptions<P>): Window<P>;
-	public open<P extends object>(type: WindowType<P>, options: WindowOpenOptions<P> = {} as WindowOpenOptions<P>) {
-		const props = { ...type, ...options };
-
-		const found = props.singleInstance && this.windows.find(window => window.matches(props));
+	public open<P extends object, Args extends any[]>(type: new (app: App, options: WindowOpenOptions<P>, ...args: Args) => Window<P>, options: WindowOpenOptions<P>, ...args: Args) {
+		const found = this.windows.find(window => window instanceof type && window.matches(options));
 
 		if (found) {
 			this.activateWindow(found);
 			return found as Window<P>;
 		}
 
-		const window = new props.type(this.app, props);
+		const window = new type(this.app, options, ...args);
 		this.windows = [...this.windows, window];
 
-		if (props.float || (props.dockable === false))
-			this.float(window);
-		else
+		if (options.docked && window.canDock)
 			this.dockToRoot(window);
+		else if (!options.docked && window.canUndock)
+			this.undock(window);
+		else
+			throw new Error(`Window cannot dock or float!`);
 
 		this.activateWindow(window);
 
@@ -119,7 +109,7 @@ export class WindowManager {
 	}
 
 	public dock(window: Window<any>, target: LayoutPanel, position: DockPosition): void {
-		if (!window.dockable)
+		if (!window.canDock)
 			return;
 
 		const source = this.findPanel(window);
@@ -141,21 +131,24 @@ export class WindowManager {
 			this.split(target, new LayoutPanel(target.parent, [window]), position);
 		}
 
-		window.state = "docked";
+		window.setWindowState("docked");
 		this.activateWindow(window);
 	}
 
 	public dockToRoot(window: Window<any>): void {
-		if (!window.dockable)
+		if (!window.canDock)
 			return;
 
 		this.detach(window);
 		this.app.layout.children = [...this.app.layout.children, new LayoutPanel(this.app.layout, [window])];
-		window.state = "docked";
+		window.setWindowState("docked");
 		this.activateWindow(window);
 	}
 
-	public float(window: Window<any>, bounds: Partial<WindowBounds> | "centered" = "centered"): void {
+	public undock(window: Window<any>, bounds: Partial<WindowBounds> | "centered" = "centered"): void {
+		if (!window.canUndock)
+			return;
+
 		this.detach(window);
 
 		if (bounds === "centered") {
@@ -167,7 +160,7 @@ export class WindowManager {
 		}
 
 		this.floatingWindows = [...this.floatingWindows, window];
-		window.state = "floating";
+		window.setWindowState("floating");
 		this.activateWindow(window);
 	}
 
