@@ -1,5 +1,5 @@
 import type { App } from "../app";
-import { computed, observable } from "@reactive";
+import { computed, observable, useObservable } from "@reactive";
 import { clamp } from "@utils";
 import type React from "react";
 
@@ -24,13 +24,31 @@ export type Vec2 = [number, number];
 
 @observable
 export abstract class Window<P extends object = {}> {
-	public static readonly Content = <P extends object = {}>({ window }: { window: Window<P> }) => window.render(window.props);
+	public static readonly Content = <P extends object = {}>({ window }: { window: Window<P> }) => {
+		useObservable(window, { recursive: true });
+		return window.render({ ...window._props });
+	};
 
 	private static _idCounter = 0;
 
 	public readonly id: number = Window._idCounter++;
 	protected readonly app: App;
-	protected readonly props: P;
+
+	@observable
+	protected accessor _props: P;
+
+	public get props(): Readonly<P> {
+		return this._props;
+	}
+
+	public setProps(props: Partial<P>) {
+		if (this.onPropsChange(props))
+			this._props = { ...this._props, ...props };
+	}
+
+	protected onPropsChange(_props: Partial<P>) {
+		return true;
+	}
 
 	public readonly isSingleInstance: boolean = true;
 
@@ -80,11 +98,11 @@ export abstract class Window<P extends object = {}> {
 	}
 
 	@observable
-	private accessor _state: WindowState = "docked";
+	private accessor _windowState: WindowState = "docked";
 
 	@computed
-	public get state() {
-		return this._state;
+	public get windowState() {
+		return this._windowState;
 	}
 
 	public setWindowState(state: WindowState): boolean {
@@ -98,7 +116,7 @@ export abstract class Window<P extends object = {}> {
 			return false;
 		}
 
-		this._state = state;
+		this._windowState = state;
 		return true;
 	}
 
@@ -129,9 +147,9 @@ export abstract class Window<P extends object = {}> {
 		if (locked)
 			this._locked = locked;
 
-		this.props = props as P;
+		this._props = props as P;
 
-		this._state = docked ? "docked" : "floating";
+		this._windowState = docked ? "docked" : "floating";
 
 		this._bounds = {
 			minWidth: minWidth ?? 480,
@@ -149,13 +167,9 @@ export abstract class Window<P extends object = {}> {
 		this.app.windowManager.close(this, force);
 	}
 
-	public matches({ title }: WindowOpenOptions<P>): boolean {
+	public matches(_props: P): boolean {
 		if (!this.isSingleInstance)
 			return false;
-
-		if (title !== this.title)
-			return false;
-
 		return true;
 	}
 

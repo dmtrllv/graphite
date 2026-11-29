@@ -17,7 +17,7 @@ export type GraphEditorProps = {
 @observable
 export class GraphEditorWindow extends Window<GraphEditorProps> {
 	public override matches({ graph }: WindowOpenOptions<GraphEditorProps>) {
-		return this.props.graph === graph;;
+		return this._props.graph === graph;;
 	}
 
 	public override render({ graph }: GraphEditorProps): React.ReactNode {

@@ -23,7 +23,7 @@ export class ProjectManagerWindow extends Window<{ openSidebar?: boolean }> {
 		const projectManager = useObservable(this.app.projectManager, { recursive: true });
 		const projects = projectManager.projects;
 
-		const [isSidebarOpen, setSidebarOpen] = useState(this.props.openSidebar);
+		const [isSidebarOpen, setSidebarOpen] = useState(this._props.openSidebar);
 
 		const [name, setName] = useState("");
 

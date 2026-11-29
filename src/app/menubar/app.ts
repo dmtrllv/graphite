@@ -14,7 +14,8 @@ export const createAppMenubar = ({ projectManager, windowManager, actions, edito
 		new MenuItem("Open", () => windowManager.open(ProjectManagerWindow, {})),
 		new RecentProjectMenuItem(projectManager),
 		MenuSeparator,
-		new MenuItem("Settings", () => windowManager.open(SettingsWindow, {}))
+		new MenuItem("Preferences", () => windowManager.open(SettingsWindow, { tab: "Preferences" })),
+		new MenuItem("Settings", () => windowManager.open(SettingsWindow, { tab: "App" }))
 	]),
 	new MenuItem("Edit", [
 		new MenuItem("Undo", () => actions.undo()),

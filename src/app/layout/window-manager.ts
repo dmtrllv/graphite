@@ -53,6 +53,10 @@ export class WindowManager {
 		const found = this.windows.find(window => window instanceof type && window.matches(options));
 
 		if (found) {
+			if (found.isSingleInstance) {
+				const { docked, height, x, y, width, minHeight, maxHeight, minWidth, maxWidth, locked, title, ...props } = options;
+				found.setProps(props);
+			}
 			this.activateWindow(found);
 			return found as Window<P>;
 		}
@@ -284,7 +288,7 @@ export class WindowManager {
 		if (panel)
 			panel.activate(window);
 
-		if (window.state === "floating")
+		if (window.windowState === "floating")
 			this.floatingWindows = [...this.floatingWindows.filter(item => item !== window), window];
 	}
 }

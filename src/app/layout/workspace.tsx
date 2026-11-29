@@ -16,7 +16,7 @@ type DragState = {
 	startX: number;
 	startY: number;
 	originBounds: Window["bounds"];
-	sourceState: Window["state"];
+	sourceState: Window["windowState"];
 	moved: boolean;
 };
 
@@ -64,7 +64,7 @@ export const Workspace = ({ app }: WorkspaceProps) => {
 			startX: event.clientX,
 			startY: event.clientY,
 			originBounds: { ...targetWindow.bounds },
-			sourceState: targetWindow.state,
+			sourceState: targetWindow.windowState,
 			moved: false,
 		};
 
