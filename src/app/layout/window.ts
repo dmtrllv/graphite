@@ -24,7 +24,7 @@ export type Vec2 = [number, number];
 
 @observable
 export abstract class Window<P extends object = {}> {
-	public static readonly render = <P extends object = {}>(window: Window<P>) => window.render(window.props);
+	public static readonly Content = <P extends object = {}>({ window }: { window: Window<P> }) => window.render(window.props);
 
 	private static _idCounter = 0;
 

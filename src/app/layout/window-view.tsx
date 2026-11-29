@@ -111,7 +111,7 @@ export const FloatingWindowView = ({ floatingWindow: window, onWindowDrag }: Flo
 					</div>
 				</div>
 				<div className="floating-content">
-					{Window.render(window)}
+					<Window.Content window={window} />
 				</div>
 				{DIRECTIONS.map(direction => (
 					<div key={direction} className={`resize-handle resize-${direction}`} onPointerDown={event => onResizeStart(direction, event)} onPointerMove={onResizeMove} onPointerUp={onResizeEnd} onPointerCancel={onResizeEnd} />

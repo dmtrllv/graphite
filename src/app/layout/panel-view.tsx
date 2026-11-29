@@ -37,10 +37,10 @@ export const PanelView = ({ panel, onWindowDrag, dropPosition }: PanelViewProps)
 				<div className="tab-title-space" data-dock-center />
 			</div>
 			<div className="tabs">
-				{mapChildren(panel.tabs, tab => (
+				{mapChildren(panel.tabs, tab => tab !== activeTab ? null : (
 					<div className={cn("tab", { active: tab === activeTab })}>
 						<WindowContext.Provider value={tab}>
-							{Window.render(tab)}
+							<Window.Content window={tab} />
 						</WindowContext.Provider>
 					</div>
 				))}

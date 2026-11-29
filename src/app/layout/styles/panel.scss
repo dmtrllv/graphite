@@ -60,13 +60,7 @@
 					width: 18px;
 					height: 18px;
 					position: relative;
-					//display: flex;
-					//align-items: center;
-					//justify-content: center;
 					border-radius: 6px;
-					//background: transparent;
-					//color: inherit;
-					//cursor: pointer;
 
 					&:hover {
 						background: var(--border-1);
@@ -88,7 +82,7 @@
 							fill: white;
 							position: absolute;
 							left: 50%;
-							top: 50%;
+							top: calc(50% - 1px);
 							transform: translate(-50%, -50%) scale(0.65);
 						}
 

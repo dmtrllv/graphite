@@ -1,6 +1,7 @@
 import { Menubar, MenuItem, MenuSeparator } from "./menubar";
-import { ProjectManagerWindow } from "../windows";
+import { ProjectManagerWindow, SaveProjectWindow } from "../windows";
 import { RecentProjectMenuItem } from "./recent-projects";
+import { SettingsWindow } from "../windows/settings";
 import type { App } from "../app";
 
 export const createAppMenubar = ({ projectManager, windowManager, actions, editor }: App) => new Menubar([
@@ -8,19 +9,12 @@ export const createAppMenubar = ({ projectManager, windowManager, actions, edito
 		new MenuItem("New Project", () => { }),
 		MenuSeparator,
 		new MenuItem("Save", () => projectManager.save()),
-		new MenuItem("Save As", () => {
-			//this.windowManager.open("Save Project As", "save-project", { manager: this.projectManager }, { singleInstance: true, float: true }))
-		}),
+		new MenuItem("Save As", () => windowManager.open(SaveProjectWindow, {})),
 		MenuSeparator,
-		new MenuItem("Open", () => {
-			windowManager.open(ProjectManagerWindow, {  })
-			//this.windowManager.open("Projects", "projects", { manager: this.projectManager }, { singleInstance: true, float: true })
-		}),
+		new MenuItem("Open", () => windowManager.open(ProjectManagerWindow, {})),
 		new RecentProjectMenuItem(projectManager),
 		MenuSeparator,
-		new MenuItem("Settings", () => {
-			//this.windowManager.open("Settings", "settings", { projectManager: this.projectManager }, { singleInstance: true, float: true });
-		})
+		new MenuItem("Settings", () => windowManager.open(SettingsWindow, {}))
 	]),
 	new MenuItem("Edit", [
 		new MenuItem("Undo", () => actions.undo()),
@@ -28,12 +22,7 @@ export const createAppMenubar = ({ projectManager, windowManager, actions, edito
 	]),
 	new MenuItem("View", [
 		new MenuItem("World Graph", () => {
-			const project = projectManager.loadedProject;
-			if (project)
-				editor.openGraph(project.graphs.world)
-			//this.projectManager.openGraph(manager.openEditor(manager.worldGraph));
+			projectManager.loadedProject && editor.openGraph(projectManager.loadedProject.graphs.world);
 		}),
-		//new MenuItem("new_pass_graph", "New Pass Graph", () => this.projectManager.createPassGraph()),
-		//new MenuItem("new_simulation_graph", "New Simulation Graph", () => this.projectManager.createSimulationGraph())
-	])
-])
+	]),
+]);

@@ -3,7 +3,6 @@ import { Project, ProjectInfo } from "./project";
 import { Graphite } from "@graphite";
 import type { App } from "./app";
 import { arrayOf, synced } from "./storage";
-import { GraphEditorWindow } from "@editor/graph/editor";
 
 @observable
 export class ProjectManager {

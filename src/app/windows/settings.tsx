@@ -5,6 +5,9 @@
 //import { Toggle } from "../../inputs/toggle";
 //import { useEditor } from "../editor";
 
+import { observable } from "@reactive";
+import { Window } from "../layout";
+
 //import "./styles/settings.scss";
 
 //const Preferences = ({ settings }: { settings: Settings }) => {
@@ -124,3 +127,14 @@
 //		</div>
 //	);
 //});
+
+@observable
+export class SettingsWindow extends Window {
+	@observable
+	public override accessor title: string = "Settings";
+
+	protected override render() {
+		console.log(this.app.settings);
+		return null;
+	}
+}
