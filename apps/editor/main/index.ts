@@ -9,6 +9,11 @@ app.whenReady().then(() => {
 		windowStatePersistence: {
 			bounds: true,
 			displayMode: true
+		},
+		webPreferences: {
+			contextIsolation: true,
+			nodeIntegration: false,
+			sandbox: true
 		}
 	});
 
