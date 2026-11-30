@@ -15,10 +15,22 @@ const transform = Component.create({
 	rotation: f32,
 });
 
-const system = System.create(query({ transform }), (entities) => {
+const velocity = Component.create(Vec2);
+
+const system = System.create(query({ transform, velocity }), (entities) => {
+	//console.log(entities)
 	for (const entity of entities) {
-		entity.transform.position.x += 1;
+		console.log(entity.transform.position.x);
+		//entity.transform.position.x += 1;
 	}
 });
 
-Ecs.create().register(system).run();
+const app = Ecs.create();
+
+const entity = app.entity();
+entity.addComponent(transform, { position: { x: 0, y: 0, }, rotation: 0, scale: { x: 0, y: 0 } });
+
+app.register(system);
+entity.addComponent(velocity, { x: 0, y: 0 });
+
+app.runSystem(system);

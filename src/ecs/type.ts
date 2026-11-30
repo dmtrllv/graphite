@@ -7,12 +7,12 @@ export type Type<T extends string> = {
 
 type PrimitiveJsType = NumberConstructor | BooleanConstructor | StringConstructor;
 
-export type PrimitiveType<T extends string, U extends PrimitiveJsType> = Type<"primitive"> & {
+export type PrimitiveType<T extends string = string, U extends PrimitiveJsType = PrimitiveJsType> = Type<"primitive"> & {
 	readonly type: T;
 	readonly constructor: U;
 };
 
-export type ArrayType<T extends BufferType, Length extends number> = Type<"array"> & {
+export type ArrayType<T extends BufferType = BufferType, Length extends number = number> = Type<"array"> & {
 	readonly item: T;
 	readonly length: Length;
 };
@@ -21,7 +21,7 @@ export type StructProps = {
 	[key: string]: BufferType | StructProps;
 };
 
-type WithOffset<T extends StructProps> = {
+type WithOffset<T extends StructProps = Record<string, BufferType>> = {
 	[K in keyof T]: { readonly offset: number } & (
 		T[K] extends BufferType ? T[K] :
 		T[K] extends StructProps ? StructType<T[K]> :
@@ -70,19 +70,21 @@ export const isStructType = <T extends StructProps>(obj: object): obj is StructT
 
 export const isType = (obj: object): obj is BufferType => TYPE in obj;
 
+export const isArrayType = (obj: object): obj is ArrayType => TYPE in obj && "item" in obj && "length" in obj;
+
 const parseWithOffset = <T extends StructProps>(properties: T, offset: number = 0): [number, WithOffset<T>] => {
-	const withOffset = {} as any;
+	const withOffset = {} as WithOffset;
 
 	for (const k in properties) {
-		let prop: any = properties[k]!;
+		let prop: BufferType | StructProps = properties[k]!;
 
-		const key = k as keyof WithOffset<T>;
+		const key = k as keyof typeof withOffset;
 
 		if (!isType(prop))
 			prop = struct(prop);
 
 		if (isStructType(prop)) {
-			const [_, properties] = parseWithOffset(prop.properties, offset);
+			const [_, properties] = parseWithOffset(prop.properties);
 			withOffset[key] = {
 				...prop,
 				properties,
@@ -97,7 +99,7 @@ const parseWithOffset = <T extends StructProps>(properties: T, offset: number = 
 
 		offset += prop.bytes;
 	}
-	return [offset, withOffset];
+	return [offset, withOffset as WithOffset<T>];
 }
 
 export const struct = <T extends StructProps>(properties: T): StructType<T> => {

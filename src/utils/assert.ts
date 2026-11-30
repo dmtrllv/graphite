@@ -24,4 +24,8 @@ export const assert = Object.assign(assertFn, {
 	async: Object.assign(asyncAssert, {
 		notNull: asyncNotNull
 	}),
+	isFunction: <R = any, Args extends any[] = any[]>(obj: any): (...args: Args) => R => {
+		assertFn(obj && (typeof obj === "function"));
+		return obj;
+	},
 });

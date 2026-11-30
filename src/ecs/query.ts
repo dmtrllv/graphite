@@ -1,42 +1,44 @@
 import type { JSType } from "./type";
 import { Component } from "./component";
-import type { Arch } from "./arch";
+import type { Arch, ArchManager } from "./arch";
+import { EntityView, type EntityViewType } from "./entity-view";
 
-export type ComponentMap = Readonly<Record<string, Component<any>>>;
+export type ComponentMap = Readonly<Record<string, Component>>;
 
 export interface QueryType<T extends ComponentMap> {
-	new(arches: Set<Arch>, components: T): Query<T>;
-
+	new(arches: ArchManager, components: T): Query<T>;
+	readonly prototype: Query<T>;
 	readonly components: T;
 }
 
-export abstract class Query<T extends ComponentMap> {
+export abstract class Query<T extends ComponentMap = ComponentMap> {
 	public static readonly create = <const T extends ComponentMap>(components: T): QueryType<T> => class extends Query<T> {
 		public static readonly components = components;
 	} as any;
-	
+
 	public readonly components: T;
 	public readonly bitmask: number;
-	public readonly arches: Set<Arch>;
-	
-	private constructor(arches: Set<Arch>, components: T) {
-		this.arches = arches;
-		this.components = components;
+	public readonly arches: Map<Arch, EntityViewType>;
+
+	private constructor(arches: ArchManager, components: T) {
 		this.bitmask = Component.getBitmask(Object.values(components));
+		this.arches = new Map();
+		arches.filter(this.bitmask).forEach(arch => {
+			this.arches.set(arch, EntityView.create(arch, components));
+		});
+		this.components = components;
 	}
 
 	public onArchAdded(arch: Arch) {
-		if((arch.bitmask & this.bitmask) === this.bitmask)
-			this.arches.add(arch);
+		if ((arch.bitmask & this.bitmask) === this.bitmask && !this.arches.has(arch)) {
+			this.arches.set(arch, EntityView.create(arch, this.components));
+		}
 	}
 
-	[Symbol.iterator]() {
-		return {
-			next() {
-				return {
-					value: null,
-					done: true
-				}
+	public *entities(): EntityIter<T> {
+		for (const [arch, Entity] of this.arches) {
+			for (const view of arch.entities()) {
+				yield new Entity(view) as any
 			}
 		}
 	}
@@ -46,6 +48,6 @@ export const query = Query.create;
 
 type ResolvedComponent<T> = T extends Component<infer U> ? JSType<U> : never;
 
-export type EntityIter<T extends ComponentMap> = Iterable<{
-	readonly [K in keyof T]: ResolvedComponent<T[K]>
-}>;
+type ResolvedEntity<T extends ComponentMap> = { readonly [K in keyof T]: ResolvedComponent<T[K]> };
+
+export type EntityIter<T extends ComponentMap> = Iterable<ResolvedEntity<T>>;
