@@ -2,17 +2,18 @@ import { assert, EventEmitter } from "@graphite/utils";
 import type { SerializedEdge } from "./edge";
 import type { GraphManager } from "./manager";
 import type { Node, NodeConstructorState, NodePosition, NodeType, SerializedNode } from "./node";
-import { GraphInputNode, GraphNode, GraphOutputNode, type GraphNodeValues } from "./nodes/graph";
+import { GraphInputNode, GraphNode, GraphOutputNode, type GraphNodeValues } from "./graph-nodes";
 import type { Type } from "./types";
 
 const REGISTRY = new Map<string, GraphType<any, any, any, any>>();
 
 export const getGraphType = (id: string) => assert.notNull(REGISTRY.get(id));
 export abstract class Graph<I extends GraphIOTypes = GraphIOTypes, O extends GraphIOTypes = GraphIOTypes, State extends {} = {}> extends EventEmitter<GraphEvents> {
-	public static readonly typeId: string = "__ABSTRACT_GRAPH__";
+	public static readonly typeId: string = "";
 
 	public static readonly register = (typeId: string) => (Class: GraphType<any, any, any, any>) => {
-		assert(!REGISTRY.has(typeId));
+		assert(typeId.length > 0, "Graph type ID cannot be empty!");
+		assert(!REGISTRY.has(typeId), `Duplicate graph type ID "${typeId}"!`);
 		REGISTRY.set(typeId, Class);
 		Object.assign(Class, { typeId });
 	}
@@ -28,7 +29,11 @@ export abstract class Graph<I extends GraphIOTypes = GraphIOTypes, O extends Gra
 
 	public readonly getRevision = () => this.emitCount;
 
-	public get type() { return (this.constructor as GraphType<any, any, any, any>).typeId; }
+	public get type() {
+		const type = (this.constructor as GraphType<any, any, any, any>).typeId;
+		assert(type.length > 0, `Graph type "${this.constructor.name}" is not registered!`);
+		return type;
+	}
 
 	public get requiredInputTypes(): Partial<I> { return {}; }
 	public get requiredOutputTypes(): Partial<O> { return {}; }
@@ -80,7 +85,10 @@ export abstract class Graph<I extends GraphIOTypes = GraphIOTypes, O extends Gra
 	}
 
 	public addInputNode<This extends Graph, K extends GraphInputKey<This>>(key: K, position?: NodePosition): GraphInputNode<This, K> {
-		return this.manager.addNode(this, GraphInputNode, { key, graph: this } as any, position) as GraphInputNode<This, K>;
+		assert(key in this.inputs, `Graph ${this.id} has no input "${String(key)}"!`);
+		const node = this.manager.addNode(this, GraphInputNode, { key, graph: this } as any, position) as GraphInputNode<This, K>;
+		this.emit("node-added", { graph: this, node });
+		return node;
 	}
 
 	public addNode<T extends Node<any>>(type: NodeType<T, any>, state: NodeConstructorState<T>, position?: NodePosition): T {
@@ -90,7 +98,10 @@ export abstract class Graph<I extends GraphIOTypes = GraphIOTypes, O extends Gra
 	}
 
 	public addGraphNode<T extends Graph>(graph: T, inputs: GraphNodeValues<T>, position?: NodePosition): GraphNode<T> {
-		return this.manager.addNode(this, GraphNode, { graph, inputs }, position) as GraphNode<T>;
+		this.manager.assertCanReferenceGraph(this, graph);
+		const node = this.manager.addNode(this, GraphNode, { graph, inputs }, position) as GraphNode<T>;
+		this.emit("node-added", { graph: this, node });
+		return node;
 	}
 
 	public remove() {

@@ -1,10 +1,9 @@
-import type { PrimitiveType, ToJsType } from "../types";
-import type { Graph, GraphInputKey } from "../graph";
-import { Node, type NodeDeserializer } from "../node";
+import type { Graph, GraphInputKey } from "./graph";
+import { Node, type NodeDeserializer } from "./node";
 
 export const GraphNodeCategory = Node.createCategory("Graph Nodes");
 
-@Node.register(GraphNodeCategory, "Graph Input")
+@Node.register("core.graph.input", GraphNodeCategory, "Graph Input")
 export class GraphInputNode<T extends Graph, K extends GraphInputKey<T>> extends Node<{ graph: T, key: K }> {
 	protected static override deserializer: NodeDeserializer<GraphInputNode<Graph, any>> = (manager, { graph, key }) => ({
 		graph: manager.getGraph(graph),
@@ -34,7 +33,7 @@ type MapGraphInputType<T extends Graph, K extends GraphInputKey<T>> = {
 	readonly value: T["inputs"][K];
 }
 
-@Node.register(GraphNodeCategory, "Graph Outputs")
+@Node.register("core.graph.output", GraphNodeCategory, "Graph Outputs")
 export class GraphOutputNode<T extends Graph> extends Node<{ graph: T }> {
 	protected static override deserializer: NodeDeserializer<GraphOutputNode<Graph>> = (manager, { graph }) => ({
 		graph: manager.getGraph(graph),
@@ -60,7 +59,7 @@ export class GraphOutputNode<T extends Graph> extends Node<{ graph: T }> {
 	}
 }
 
-@Node.register(GraphNodeCategory, "Graph node")
+@Node.register("core.graph.instance", GraphNodeCategory, "Graph node")
 export class GraphNode<T extends Graph> extends Node<{ graph: T, inputs: GraphNodeValues<T> }> {
 	protected static override deserializer: NodeDeserializer<GraphNode<Graph>> = (manager, { graph, inputs }) => ({
 		inputs,
@@ -92,10 +91,6 @@ export class GraphNode<T extends Graph> extends Node<{ graph: T, inputs: GraphNo
 	}
 }
 
-export type GraphNodeValues<T extends Graph<any>> = {
-	[K in PrimitiveKeys<T["inputs"]>]: ToJsType<T["inputs"][K]>
-};
-
-type PrimitiveKeys<T> = {
-	[K in keyof T]: T[K] extends PrimitiveType ? K : never;
-}[keyof T];
+export type GraphNodeValues<T extends Graph<any>> = Partial<{
+	[K in keyof T["inputs"]]: unknown;
+}>;

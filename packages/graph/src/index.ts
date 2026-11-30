@@ -1,4 +1,4 @@
-export * from "./nodes";
+export * from "./graph-nodes";
 export * from "./edge";
 export * from "./graph";
 export * from "./manager";
