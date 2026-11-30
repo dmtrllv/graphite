@@ -14,6 +14,7 @@ export class Arch {
 	private topPtr: number = 0;
 	private readonly itemSize: number;
 	private readonly itemCount: number = 1024;
+	private readonly offsets: Record<number, number> = {};
 
 	public constructor(arches: ArchManager, bitmask: number, components: Component[]) {
 		this.arches = arches;
@@ -21,6 +22,12 @@ export class Arch {
 		this.components = components;
 		this.itemSize = components.reduce((a, b) => a + b.type.bytes, 0);
 		this.buffer = new ArrayBuffer(this.itemSize * this.itemCount);
+		let offset = 0;
+
+		for (const component of this.components) {
+			this.offsets[component.bitmask] = offset;
+			offset += component.type.bytes;
+		}
 	}
 
 	public compact() {
@@ -38,10 +45,19 @@ export class Arch {
 	public addComponent<T extends BufferType>(entity: Entity, type: Component<T>, data: JSType<T>) {
 		if ((this.bitmask & type.bitmask) === type.bitmask)
 			return;
+
 		const oldId = entity.id;
 		const arch = this.arches.getArchFromComponents([...this.components, type]);
 		const id = arch.alloc();
-		// copy components
+
+		const source = new Uint8Array(this.buffer, oldId * this.itemSize, this.itemSize);
+		const target = new Uint8Array(arch.buffer, id * arch.itemSize, arch.itemSize);
+
+		for (const component of this.components) {
+			const sourceOffset = this.offsets[component.bitmask]!;
+			const targetOffset = arch.offsets[component.bitmask]!;
+			target.set(source.subarray(sourceOffset, sourceOffset + component.type.bytes), targetOffset);
+		}
 
 		this.free(oldId);
 		return Object.assign(entity, { id, arch });
@@ -68,7 +84,7 @@ export class ArchManager {
 	}
 
 	public filter(bitmask: number): Arch[] {
-		return Array.from(this.arches.values().filter(arch => (arch.bitmask & bitmask) === bitmask));
+		return Array.from(this.arches.values()).filter(arch => (arch.bitmask & bitmask) === bitmask);
 	}
 
 	public getArchFromComponents(components: Component[]) {

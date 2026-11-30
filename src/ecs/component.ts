@@ -1,16 +1,14 @@
 
 import { isArrayType, isStructType, type BufferType, type PrimitiveType, type StructProps, type StructType, struct } from "./type";
 
-export type ComponentBufferView =
-	| {
-		create: (view: DataView) => object;
-	}
-	| {
-		read: (view: DataView) => any;
-		write: (view: DataView, value: any) => void;
-	};
+export type ComponentBufferView = {
+	create: (view: DataView) => object;
+} | {
+	read: (view: DataView) => any;
+	write: (view: DataView, value: any) => void;
+};
 
-const defineView = (target: object, key: PropertyKey, bufferView: ComponentBufferView, view: DataView) => {
+export const defineView = (target: object, key: PropertyKey, bufferView: ComponentBufferView, view: DataView) => {
 	if ("create" in bufferView) {
 		Object.defineProperty(target, key, {
 			enumerable: true,

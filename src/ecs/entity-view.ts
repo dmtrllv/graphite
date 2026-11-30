@@ -1,27 +1,34 @@
 import type { Arch } from "./arch";
+import { defineView, type Component } from "./component";
 import type { ComponentMap } from "./query";
 
 const VIEW = Symbol();
 
 export abstract class EntityView {
 	public static readonly create = (arch: Arch, components: ComponentMap): EntityViewType => {
-		const Class = class extends EntityView { };
+		const offsets = new Map<Component, number>();
 
 		let offset = 0;
 
-		for (const key in components) {
-			const component = components[key]!;
-
-			Object.defineProperty(Class.prototype, key, {
-				value: component.createBufferView(offset),
-				enumerable: true
-			});
-
+		for (const component of arch.components) {
+			offsets.set(component, offset);
 			offset += component.type.bytes;
 		}
 
-		return Class;
-	}
+		const views = Object.entries(components).map(([key, component]) => ({
+			key,
+			view: component.createBufferView(offsets.get(component)!)
+		}));
+
+		return class extends EntityView {
+			public constructor(view: DataView) {
+				super(view);
+
+				for (const item of views)
+					defineView(this, item.key, item.view, view);
+			}
+		};
+	};
 
 	private readonly [VIEW]: DataView<ArrayBufferLike>;
 
