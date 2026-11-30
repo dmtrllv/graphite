@@ -35,11 +35,13 @@ export abstract class Query<T extends ComponentMap = ComponentMap> {
 		}
 	}
 
-	public *entities(): EntityIter<T> {
-		for (const [arch, Entity] of this.arches) {
-			for (const view of arch.entities()) {
-				yield new Entity(view) as any
-			}
+	public forEach(callback: (entity: ResolvedEntity<T>) => void) {
+		for (const [arch, EntityView] of this.arches) {
+			arch.forEach((view, offset) => {
+				const entity = new EntityView(view);
+				entity.setOffset(offset);
+				callback(entity as any);
+			});
 		}
 	}
 }
@@ -50,4 +52,6 @@ type ResolvedComponent<T> = T extends Component<infer U> ? JSType<U> : never;
 
 type ResolvedEntity<T extends ComponentMap> = { readonly [K in keyof T]: ResolvedComponent<T[K]> };
 
-export type EntityIter<T extends ComponentMap> = Iterable<ResolvedEntity<T>>;
+export type ResolvedQuery<T extends ComponentMap> = {
+	readonly forEach: (callback: (entity: ResolvedEntity<T>) => void) => void;
+};

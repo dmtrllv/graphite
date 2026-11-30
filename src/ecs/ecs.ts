@@ -28,7 +28,7 @@ export class Ecs {
 	public runSystem(SystemType: SystemType<any>) {
 		const system = this.systems.get(SystemType);
 		if(system) {
-			system.run(...system.args.map(arg => arg instanceof Query ? arg.entities() : arg));
+			system.run(...system.args);
 		}
 		return this;
 	}

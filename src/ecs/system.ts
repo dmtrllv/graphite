@@ -1,6 +1,6 @@
 import { assert } from "../utils";
 import type { ArchManager } from "./arch";
-import { Query, type EntityIter, type QueryType } from "./query";
+import { type QueryType, type ResolvedQuery } from "./query";
 import type { Res, ResourceType } from "./resource";
 
 type CreateSystemArgs<T extends readonly SystemArg[]> = [...T, system: SystemRunner<T>];
@@ -40,7 +40,7 @@ export abstract class System<T extends readonly SystemArg[] =  readonly SystemAr
 
 export type ResolvedArgs<T extends readonly SystemArg[]> = {
 	[K in keyof T]:
-	T[K] extends QueryType<infer U> ? EntityIter<U> :
+	T[K] extends QueryType<infer U> ? ResolvedQuery<U> :
 	T[K] extends Res<infer U> ? U : never;
 };
 

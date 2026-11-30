@@ -3,9 +3,14 @@ import { isArrayType, isStructType, type BufferType, type PrimitiveType, type St
 
 export type ComponentBufferView = {
 	create: (view: DataView) => object;
+	write: (view: DataView, value: any) => void;
 } | {
 	read: (view: DataView) => any;
 	write: (view: DataView, value: any) => void;
+};
+
+type BufferOffset = {
+	value: number;
 };
 
 export const defineView = (target: object, key: PropertyKey, bufferView: ComponentBufferView, view: DataView) => {
@@ -25,72 +30,72 @@ export const defineView = (target: object, key: PropertyKey, bufferView: Compone
 	}
 };
 
-const createPrimitiveView = (type: PrimitiveType, offset: number): ComponentBufferView => {
+const createPrimitiveView = (type: PrimitiveType, offset: number, baseOffset: BufferOffset): ComponentBufferView => {
 	switch (type.type) {
 		case "f32":
 			return {
-				read: view => view.getFloat32(offset, true),
-				write: (view, value) => view.setFloat32(offset, value, true)
+				read: view => view.getFloat32(baseOffset.value + offset, true),
+				write: (view, value) => view.setFloat32(baseOffset.value + offset, value, true)
 			};
 
 		case "i8":
 			return {
-				read: view => view.getInt8(offset),
-				write: (view, value) => view.setInt8(offset, value)
+				read: view => view.getInt8(baseOffset.value + offset),
+				write: (view, value) => view.setInt8(baseOffset.value + offset, value)
 			};
 
 		case "i16":
 			return {
-				read: view => view.getInt16(offset, true),
-				write: (view, value) => view.setInt16(offset, value, true)
+				read: view => view.getInt16(baseOffset.value + offset, true),
+				write: (view, value) => view.setInt16(baseOffset.value + offset, value, true)
 			};
 
 		case "i32":
 			return {
-				read: view => view.getInt32(offset, true),
-				write: (view, value) => view.setInt32(offset, value, true)
+				read: view => view.getInt32(baseOffset.value + offset, true),
+				write: (view, value) => view.setInt32(baseOffset.value + offset, value, true)
 			};
 
 		case "i64":
 			return {
-				read: view => view.getBigInt64(offset, true),
-				write: (view, value) => view.setBigInt64(offset, BigInt(value), true)
+				read: view => view.getBigInt64(baseOffset.value + offset, true),
+				write: (view, value) => view.setBigInt64(baseOffset.value + offset, BigInt(value), true)
 			};
 
 		case "u8":
 			return {
-				read: view => view.getUint8(offset),
-				write: (view, value) => view.setUint8(offset, value)
+				read: view => view.getUint8(baseOffset.value + offset),
+				write: (view, value) => view.setUint8(baseOffset.value + offset, value)
 			};
 
 		case "u16":
 			return {
-				read: view => view.getUint16(offset, true),
-				write: (view, value) => view.setUint16(offset, value, true)
+				read: view => view.getUint16(baseOffset.value + offset, true),
+				write: (view, value) => view.setUint16(baseOffset.value + offset, value, true)
 			};
 
 		case "u32":
 			return {
-				read: view => view.getUint32(offset, true),
-				write: (view, value) => view.setUint32(offset, value, true)
+				read: view => view.getUint32(baseOffset.value + offset, true),
+				write: (view, value) => view.setUint32(baseOffset.value + offset, value, true)
 			};
 
 		case "u64":
 			return {
-				read: view => view.getBigUint64(offset, true),
-				write: (view, value) => view.setBigUint64(offset, BigInt(value), true)
+				read: view => view.getBigUint64(baseOffset.value + offset, true),
+				write: (view, value) => view.setBigUint64(baseOffset.value + offset, BigInt(value), true)
 			};
 
 		case "bool":
 			return {
-				read: view => view.getUint8(offset) !== 0,
-				write: (view, value) => view.setUint8(offset, value ? 1 : 0)
+				read: view => view.getUint8(baseOffset.value + offset) !== 0,
+				write: (view, value) => view.setUint8(baseOffset.value + offset, value ? 1 : 0)
 			};
 
 		case "char":
 			return {
-				read: view => String.fromCharCode(view.getUint8(offset)),
-				write: (view, value) => view.setUint8(offset, value.charCodeAt(0))
+				read: view => String.fromCharCode(view.getUint8(baseOffset.value + offset)),
+				write: (view, value) => view.setUint8(baseOffset.value + offset, value.charCodeAt(0))
 			};
 
 		default:
@@ -98,11 +103,11 @@ const createPrimitiveView = (type: PrimitiveType, offset: number): ComponentBuff
 	}
 };
 
-const compileBufferView = (type: BufferType, offset: number): ComponentBufferView => {
+const compileBufferView = (type: BufferType, offset: number, baseOffset: BufferOffset): ComponentBufferView => {
 	if (isStructType(type)) {
 		const properties = Object.entries(type.properties).map(([key, property]: any) => ({
 			key,
-			view: compileBufferView(property, offset + property.offset)
+			view: compileBufferView(property, offset + property.offset, baseOffset)
 		}));
 
 		return {
@@ -113,13 +118,17 @@ const compileBufferView = (type: BufferType, offset: number): ComponentBufferVie
 					defineView(result, property.key, property.view, view);
 
 				return result;
+			},
+			write: (view, value) => {
+				for (const property of properties)
+					property.view.write(view, value[property.key]);
 			}
 		};
 	}
 
 	if (isArrayType(type)) {
 		const items = Array.from({ length: type.length }, (_, i) =>
-			compileBufferView(type.item, offset + i * type.item.bytes)
+			compileBufferView(type.item, offset + i * type.item.bytes, baseOffset)
 		);
 
 		return {
@@ -130,11 +139,15 @@ const compileBufferView = (type: BufferType, offset: number): ComponentBufferVie
 					defineView(result, i, items[i]!, view);
 
 				return result;
+			},
+			write: (view, value) => {
+				for (let i = 0; i < items.length; i++)
+					items[i]!.write(view, value[i]);
 			}
 		};
 	}
 
-	return createPrimitiveView(type as any, offset);
+	return createPrimitiveView(type as any, offset, baseOffset);
 };
 
 export class Component<T extends BufferType = BufferType> {
@@ -161,7 +174,7 @@ export class Component<T extends BufferType = BufferType> {
 		this.bitmask = bitmask;
 	}
 
-	public createBufferView(offset: number): ComponentBufferView {
-		return compileBufferView(this.type, offset);
+	public createBufferView(offset: number, baseOffset: BufferOffset = { value: 0 }): ComponentBufferView {
+		return compileBufferView(this.type, offset, baseOffset);
 	}
 }

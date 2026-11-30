@@ -17,20 +17,31 @@ const transform = Component.create({
 
 const velocity = Component.create(Vec2);
 
+const TIMINGS: Set<number> = new Set()
+const ITEM_COUNT = 1_000_000;
+const ITER_COUNT = 3;
+
 const system = System.create(query({ transform, velocity }), (entities) => {
-	//console.log(entities)
-	for (const entity of entities) {
-		console.log(entity.transform.position.x);
-		//entity.transform.position.x += 1;
-	}
+	const start = performance.now();
+	entities.forEach(e => {
+		e.transform.position.x += 1;
+	});
+	const end = performance.now();
+	TIMINGS.add(end - start);
 });
 
 const app = Ecs.create();
 
-const entity = app.entity();
-entity.addComponent(transform, { position: { x: 0, y: 0, }, rotation: 0, scale: { x: 0, y: 0 } });
+for (let i = 0; i < ITEM_COUNT; i++) {
+	const entity = app.entity();
+	entity.addComponent(transform, { position: { x: 0, y: 0, }, rotation: 0, scale: { x: 0, y: 0 } });
+	entity.addComponent(velocity, { x: 0, y: 0 });
+}
 
 app.register(system);
-entity.addComponent(velocity, { x: 0, y: 0 });
 
-app.runSystem(system);
+for (let i = 0; i < ITER_COUNT; i++) {
+	app.runSystem(system);
+}
+
+console.log(...TIMINGS);
