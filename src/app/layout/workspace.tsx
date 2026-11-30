@@ -1,7 +1,7 @@
 import React, { useCallback, useRef, useState } from "react";
 import { useEvent } from "../ui/hooks";
 import { LayoutView } from "./layout-view";
-import {  FloatingWindowView } from "./window-view";
+import { FloatingWindowView } from "./window-view";
 import type { DropTarget, DockPosition } from "./window-manager";
 import { useObservable } from "@reactive";
 import type { App } from "../app";
@@ -77,6 +77,7 @@ export const Workspace = ({ app }: WorkspaceProps) => {
 		if (!drag || pointerEvent.pointerId !== drag.pointerId)
 			return;
 
+
 		const { window: targetWindow } = drag;
 		const deltaX = pointerEvent.clientX - drag.startX;
 		const deltaY = pointerEvent.clientY - drag.startY;
@@ -91,10 +92,11 @@ export const Workspace = ({ app }: WorkspaceProps) => {
 			const rect = workspaceRef.current!.getBoundingClientRect();
 
 			targetWindow.bounds = clampWindowPosition(rect, x + deltaX, y + deltaY, width, height);
-		} 
-		
-		if(targetWindow.locked)
-			return;
+
+
+			if (drag.window.locked)
+				return;
+		}
 
 		const element = document.elementFromPoint(pointerEvent.clientX, pointerEvent.clientY);
 		const panelElement = element?.closest<HTMLElement>("[data-panel-id]");
@@ -216,7 +218,7 @@ export const Workspace = ({ app }: WorkspaceProps) => {
 	return (
 		<div className="editor-workspace" ref={workspaceRef}>
 			<LayoutView layout={app.layout} onWindowDrag={onWindowDrag} dropTarget={dropTarget} />
-			<div className={`floating-windows${isDragging ? " dragging" : ""}`}>
+			<div className={`windows${isDragging ? " dragging" : ""}`}>
 				{app.windowManager.floatingWindows.map(floatingWindow => (
 					<FloatingWindowView key={floatingWindow.id} floatingWindow={floatingWindow} onWindowDrag={onWindowDrag} />
 				))}

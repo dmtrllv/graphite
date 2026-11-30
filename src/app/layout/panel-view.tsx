@@ -27,17 +27,16 @@ export const PanelView = ({ panel, onWindowDrag, dropPosition }: PanelViewProps)
 	const className = useMemo(() => `panel${dropPosition ? ` drop-target drop-${dropPosition}` : ""}`, [dropPosition]);
 	const style = useMemo(() => ({ flex: `${panel.size} 1 0px` }), [panel.size]);
 
-	const onPointerEnter = () => activeTab && manager.activateWindow(activeTab);
 	const onPointerDownCapture = () => activeTab && manager.activateWindow(activeTab);
 
 	return (
-		<div className={className} data-panel-id={panel.id} style={style} onPointerEnter={onPointerEnter} onPointerDownCapture={onPointerDownCapture}>
+		<div className={className} data-panel-id={panel.id} style={style} onPointerDownCapture={onPointerDownCapture}>
 			<div className="tab-titles">
-				{mapChildren(panel.tabs, tab => <TabTitle tab={tab} activeTab={activeTab} onWindowDrag={onWindowDrag} manager={manager} />)}
+				{mapChildren(panel.tabs, (tab, index) => <TabTitle tab={tab} active={index === panel.activeTab} onWindowDrag={onWindowDrag} manager={manager} />)}
 				<div className="tab-title-space" data-dock-center />
 			</div>
 			<div className="tabs">
-				{mapChildren(panel.tabs, tab => tab !== activeTab ? null : (
+				{mapChildren(panel.tabs, tab => (
 					<div className={cn("tab", { active: tab === activeTab })}>
 						<WindowContext.Provider value={tab}>
 							<Window.Content window={tab} />
@@ -49,11 +48,11 @@ export const PanelView = ({ panel, onWindowDrag, dropPosition }: PanelViewProps)
 	);
 };
 
-const TabTitle = ({ tab, activeTab, manager, onWindowDrag }: { tab: Window<any>, activeTab: Window<any> | undefined, manager: WindowManager, onWindowDrag: (window: Window, event: React.PointerEvent) => void }) => {
+const TabTitle = ({ tab, active, manager, onWindowDrag }: { tab: Window<any>, active: boolean, manager: WindowManager, onWindowDrag: (window: Window, event: React.PointerEvent) => void }) => {
 	useObservable(tab);
 
 	return (
-		<div key={tab.id} className={cn("title", { active: tab === activeTab })} onClick={() => manager.activateWindow(tab)} onPointerDown={event => onWindowDrag(tab, event)}>
+		<div key={tab.id} className={cn("title", { active })} onClick={() => manager.activateWindow(tab)} onPointerDown={event => onWindowDrag(tab, event)}>
 			<span>{tab.title}</span>
 			<div className="buttons">
 				{tab.canLock && (

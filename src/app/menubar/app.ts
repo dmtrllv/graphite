@@ -8,7 +8,7 @@ export const createAppMenubar = ({ projectManager, windowManager, actions, edito
 	new MenuItem("File", [
 		new MenuItem("New Project", () => { }),
 		MenuSeparator,
-		new MenuItem("Save", () => projectManager.save()),
+		new MenuItem("Save", () => {}),
 		new MenuItem("Save As", () => windowManager.open(SaveProjectWindow, {})),
 		MenuSeparator,
 		new MenuItem("Open", () => windowManager.open(ProjectManagerWindow, {})),

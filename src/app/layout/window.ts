@@ -2,7 +2,7 @@ import type { App } from "../app";
 import { computed, observable, useObservable } from "@reactive";
 import { clamp } from "@utils";
 import type React from "react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 export type WindowBounds = {
 	minWidth: number;
@@ -27,12 +27,32 @@ export type Vec2 = [number, number];
 export abstract class Window<P extends object = {}> {
 	public static readonly Content = <P extends object = {}>({ window }: { window: Window<P> }) => {
 		useObservable(window, { recursive: true });
+
+		useEffect(() => {
+			window.onOpen();
+			return () => window.onClose();
+		}, [window]);
+
+		const activeRef = useRef<boolean | null>(null);
+
+		useEffect(() => {
+			if (activeRef.current !== window.isActive) {
+				if(window.isActive) {
+					window.onFocus();
+				} else {
+					window.onBlur();
+				}
+			}
+			activeRef.current = window.isActive;
+		}, [window.isActive]);
+
 		return window.render({ ...window._props });
 	};
 
 	private static _idCounter = 0;
 
 	public readonly id: number = Window._idCounter++;
+
 	protected readonly app: App;
 
 	@observable
@@ -51,6 +71,11 @@ export abstract class Window<P extends object = {}> {
 		return true;
 	}
 
+	@computed
+	public get isActive(): boolean {
+		return this.app.windowManager.activeWindow === this;
+	}
+
 	public readonly isSingleInstance: boolean = true;
 
 	@observable
@@ -58,7 +83,7 @@ export abstract class Window<P extends object = {}> {
 
 	protected useTitle(title: string) {
 		useEffect(() => {
-			if(this.title !== title)
+			if (this.title !== title)
 				this.title = title;
 		}, [title]);
 	}
@@ -170,6 +195,12 @@ export abstract class Window<P extends object = {}> {
 			height: height ?? 320
 		};
 	}
+
+	protected onClose() { }
+	protected onOpen() { }
+
+	protected onFocus() { }
+	protected onBlur() { }
 
 	public close(force: boolean = false) {
 		this.app.windowManager.close(this, force);

@@ -1,6 +1,6 @@
 import type { Graph } from "@graphite/graph";
 import type { App } from "../app";
-import { GraphEditorWindow } from "@editor/graph/editor-window";
+import { GraphEditorWindow } from "@editor/graph";
 
 export class Editor {
 	public readonly app: App;

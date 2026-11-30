@@ -1,36 +1,33 @@
 import type { Graph } from "@graphite/graph";
-import { useMemo, useRef, useSyncExternalStore } from "react";
-import { useMouseMove } from "../../ui/hooks";
-import { observable, useObservable } from "@reactive";
+import { observable } from "@reactive";
+import { GraphRenderer } from "./renderer";
+import { ActionManager } from "../../actions";
+import { Select } from "./actions";
 
 @observable
 export class GraphEditor {
 	public readonly graph: Graph;
-	public readonly canvas: React.RefObject<HTMLCanvasElement | null>;
+	public readonly renderer: GraphRenderer = new GraphRenderer();
+	
+	public readonly actions = new ActionManager<GraphEditor>(this, "graph-editor");
 
-	@observable
-	public accessor offset: [number, number] = [0, 0];
-
-	@observable
-	public accessor scale: number = 1;
-
-	public constructor(graph: Graph, canvas: React.RefObject<HTMLCanvasElement | null>) {
+	public constructor(graph: Graph) {
 		this.graph = graph;
-		this.canvas = canvas;
+	}
+
+	public initialize(canvas: HTMLCanvasElement) {
+		this.renderer.initialize(canvas);
+	}
+
+	public dispose() {
+		this.renderer.dispose();
+	}
+
+	public readonly onCanvasDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
+		switch (e.button) {
+			case 0:
+				this.actions.execute(Select);
+				break;
+		}
 	}
 }
-
-export const useGraphEditor = (graph: Graph) => {
-	useSyncExternalStore(graph.subscribe, graph.getRevision);
-
-	const canvas = useRef<HTMLCanvasElement>(null);
-
-	const editor = useObservable(useMemo(() => new GraphEditor(graph, canvas), [graph]));
-
-	const { startMouseMove } = useMouseMove([0, 0], pos => editor.offset = pos, editor.scale, false, 1);
-
-	return {
-		startMouseMove,
-		editor,
-	}
-};

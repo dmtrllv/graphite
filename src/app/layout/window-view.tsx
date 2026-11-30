@@ -102,15 +102,15 @@ export const FloatingWindowView = ({ floatingWindow: window, onWindowDrag }: Flo
 
 	return (
 		<WindowContext.Provider value={window}>
-			<div className="floating-window" style={style} onPointerDownCapture={onPointerDownCapture}>
-				<div className="floating-title" onPointerDown={event => onWindowDrag(window, event)}>
+			<div className={cn("window", { active: window.isActive })} style={style} onPointerDownCapture={onPointerDownCapture}>
+				<div className="titlebar" onPointerDown={event => onWindowDrag(window, event)}>
 					<span>{title}</span>
 					<div className="buttons">
 						{window.canLock && <div className={cn("lock", { locked })} onPointerDown={stopPropagation} onClick={toggleLock}><Lock /></div>}
 						{canClose && <div className="close" onPointerDown={stopPropagation} onClick={() => window.close()} />}
 					</div>
 				</div>
-				<div className="floating-content">
+				<div className="content">
 					<Window.Content window={window} />
 				</div>
 				{DIRECTIONS.map(direction => (

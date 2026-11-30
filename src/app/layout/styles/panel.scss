@@ -116,6 +116,10 @@
 			position: absolute;
 			inset: 0;
 			overflow: hidden;
+			display: none;
+			&.active {
+				display: block;
+			}
 		}
 	}
 

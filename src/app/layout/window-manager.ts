@@ -48,6 +48,13 @@ export class WindowManager {
 	@observable
 	public accessor floatingWindows: Window<any>[] = [];
 
+	@observable
+	private accessor _activeWindow: Window<any> | null = null;
+
+	public get activeWindow() {
+		return this._activeWindow;
+	}
+
 	public constructor(app: App) {
 		this.app = app;
 	}
@@ -85,7 +92,6 @@ export class WindowManager {
 			throw new Error(`Window cannot dock or float!`);
 
 		this.activateWindow(window);
-
 		return window;
 	}
 
@@ -225,6 +231,7 @@ export class WindowManager {
 		return find(this.app.layout);
 	}
 
+
 	private detach(window: Window<any>): void {
 		this.floatingWindows = this.floatingWindows.filter(item => item !== window);
 
@@ -238,16 +245,24 @@ export class WindowManager {
 		if (index === -1)
 			return;
 
+		const wasActive = panel.activeTab === index;
+
 		panel.tabs = panel.tabs.filter(item => item !== window);
 
-		if (panel.activeTab >= panel.tabs.length)
-			panel.activeTab = panel.tabs.length - 1;
+		if (panel.tabs.length === 0) {
+			this.removePanel(panel);
+			return;
+		}
+
+		if (wasActive)
+			panel.activeTab = Math.min(index, panel.tabs.length - 1);
 		else if (index < panel.activeTab)
 			panel.activeTab--;
 
-		if (panel.tabs.length === 0)
-			this.removePanel(panel);
+		if (wasActive || this._activeWindow === window)
+			this.activateWindow(panel.tabs[panel.activeTab]!);
 	}
+
 
 	private removePanel(panel: LayoutPanel): void {
 		const parent = panel.parent;
@@ -305,6 +320,8 @@ export class WindowManager {
 	}
 
 	public activateWindow(window: Window<any>): void {
+		this._activeWindow = window;
+
 		const panel = this.findPanel(window);
 
 		if (panel)
@@ -312,5 +329,6 @@ export class WindowManager {
 
 		if (window.windowState === "floating")
 			this.floatingWindows = [...this.floatingWindows.filter(item => item !== window), window];
+
 	}
 }
