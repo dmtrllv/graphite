@@ -3,8 +3,13 @@ import { watch } from "node:fs";
 
 app.whenReady().then(() => {
 	const win = new BrowserWindow({
+		name: "graphite-main-window",
 		width: 800,
-		height: 600
+		height: 600,
+		windowStatePersistence: {
+			bounds: true,
+			displayMode: true
+		}
 	});
 
 	win.setMenu(null);
@@ -14,7 +19,7 @@ app.whenReady().then(() => {
 	let timeout: any = null;
 
 	watch("dist/app", { recursive: true }, () => {
-		if(timeout)
+		if (timeout)
 			clearTimeout(timeout);
 		timeout = setTimeout(() => win.reload(), 50);
 	});
