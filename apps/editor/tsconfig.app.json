@@ -1,0 +1,42 @@
+{
+	"compilerOptions": {
+		"tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+		"target": "esnext",
+		"lib": [ "ESNext", "DOM" ],
+		"module": "esnext",
+		"types": [ "vite/client", "@webgpu/types" ],
+		"allowArbitraryExtensions": true,
+		"skipLibCheck": true,
+		"moduleResolution": "bundler",
+		"allowImportingTsExtensions": true,
+		"verbatimModuleSyntax": true,
+		"moduleDetection": "force",
+		"noEmit": true,
+		"jsx": "react-jsx",
+		"paths": {
+			"@reactive": [
+				"./src/reactive/index.ts"
+			],
+			"@graphite": [
+				"./src/graphite/index.ts"
+			],
+			"@graphite/*": [
+				"./src/graphite/*"
+			],
+			"@editor": [
+				"./src/app/editor/index.ts"
+			],
+			"@editor/*": [
+				"./src/app/editor/*"
+			],
+			"@utils": [
+				"./src/utils/index.ts"
+			],
+			"@utils/*": [
+				"./src/utils/*"
+			]
+		}
+	},
+	"include": [ "src" ],
+	"extends": "@tsconfig/strictest"
+}

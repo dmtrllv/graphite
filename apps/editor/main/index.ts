@@ -1,0 +1,23 @@
+import { app, BrowserWindow } from "electron";
+import { watch } from "node:fs";
+
+app.whenReady().then(() => {
+	const win = new BrowserWindow({
+		width: 800,
+		height: 600
+	});
+
+	win.setMenu(null);
+
+	win.loadFile("dist/app/index.html");
+
+	let timeout: any = null;
+
+	watch("dist/app", { recursive: true }, () => {
+		if(timeout)
+			clearTimeout(timeout);
+		timeout = setTimeout(() => win.reload(), 50);
+	});
+
+	win.webContents.openDevTools();
+});

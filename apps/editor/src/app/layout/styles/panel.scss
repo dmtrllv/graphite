@@ -1,0 +1,155 @@
+.panel {
+	position: relative;
+	display: flex;
+	flex: 1 1 0;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+	border-radius: 6px;
+	overflow: hidden;
+	background-color: var(--bg-3);
+	border: 1px solid rgba(255, 255, 255, 0.15);
+
+	.tab-titles {
+		display: flex;
+		flex: 0 0 26px;
+		background-color: var(--bg-1);
+		padding: 2px;
+		padding-bottom: 3px;
+
+		.title {
+			position: relative;
+			display: flex;
+			align-items: center;
+			margin-bottom: -1px;
+			padding: 0px 10px;
+			opacity: 0.65;
+			background-color: transparent;
+			font-size: 12px;
+			border-radius: 6px;
+
+			&:not(:first-child) {
+				margin-left: 2px;
+			}
+
+			&.active,
+			&:hover {
+				opacity: 1;
+				background-color: var(--bg-2);
+			}
+
+			span {
+				margin-top: 1px;
+			}
+
+			.buttons {
+				flex: 1 1 auto;
+				margin-left: 15px;
+				margin-top: 4px;
+				height: 100%;
+				position: relative;
+
+				.btn {
+					&:last-child {
+						margin-right: -8px;
+					}
+
+					display: inline-block;
+					vertical-align: top;
+					width: 18px;
+					height: 18px;
+					position: relative;
+					border-radius: 6px;
+
+					&:hover {
+						background: var(--border-1);
+					}
+
+					&.close {
+						span {
+							position: absolute;
+							left: 50%;
+							top: calc(50% - 1px);
+							transform: translate(-50%, -50%);
+						}
+					}
+
+					&.lock {
+						opacity: 0.25;
+
+						svg {
+							fill: white;
+							position: absolute;
+							left: 50%;
+							top: calc(50% - 1px);
+							transform: translate(-50%, -50%) scale(0.65);
+						}
+
+						&:hover {
+							background: transparent;
+						}
+
+						&:hover,
+						&.locked {
+							opacity: 0.55;
+						}
+					}
+				}
+			}
+		}
+
+		.tab-title-space {
+			flex: 1 1 auto;
+			min-width: 0;
+		}
+	}
+
+	> .tabs {
+		position: relative;
+		flex: 1 1 auto;
+		min-width: 0;
+		min-height: 0;
+		overflow: hidden;
+
+		> .tab {
+			position: absolute;
+			inset: 0;
+			overflow: hidden;
+			display: none;
+			&.active {
+				display: block;
+			}
+		}
+	}
+
+	&.drop-target::after {
+		position: absolute;
+		z-index: 5;
+		inset: 0;
+		content: "";
+		pointer-events: none;
+		background: color-mix(in srgb, var(--accent-1, #6688cc) 22%, transparent);
+		border: 2px solid var(--accent-1, #6688cc);
+	}
+
+	&.drop-left::after {
+		right: auto;
+		width: min(120px, 22%);
+	}
+
+	&.drop-right::after {
+		left: auto;
+		width: min(120px, 22%);
+	}
+
+	&.drop-top::after {
+		bottom: auto;
+		height: min(120px, 22%);
+	}
+
+	&.drop-bottom::after {
+		top: auto;
+		height: min(120px, 22%);
+	}
+}

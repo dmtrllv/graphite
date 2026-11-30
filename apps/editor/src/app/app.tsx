@@ -1,0 +1,133 @@
+import { assert } from "@utils";
+import { createContext, createElement, useContext, useEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { ProjectManagerWindow } from "./windows";
+import { MenuBarView } from "./menubar/menubar-view";
+import { Workspace } from "./layout/workspace";
+import { Layout, WindowManager } from "./layout";
+import { Menubar, MenuItem, MenuSeparator } from "./menubar/menubar";
+import type { ProjectInfo } from "./project";
+import { ActionManager } from "./actions";
+import { ProjectManager } from "./project-manager";
+import { Settings } from "./settings";
+import { Editor } from "@editor/editor";
+import { useEvent } from "./ui/hooks";
+import { useObservable } from "@reactive";
+import { ShortcutHandler } from "./actions/shortcut";
+import { SaveProjectAction, SaveProjectAsAction, OpenProjectAction, OpenPreferencesAction, OpenSettingsAction, NewProjectAction } from "./editor/actions";
+import { RecentProjectMenuItem } from "./menubar/recent-projects";
+
+import "./app.scss";
+
+const AppContext = createContext<App | null>(null);
+
+export const useApp = () => assert.notNull(useContext(AppContext));
+
+export class App {
+	public static readonly run = (root: HTMLElement) => {
+		const app = new App();
+		createRoot(root).render(createElement(() => app.render()));
+	};
+
+	public readonly menubar: Menubar<App>;
+
+	public readonly settings = new Settings()
+	public readonly layout = new Layout(null);
+	public readonly windowManager = new WindowManager(this);
+
+	public readonly actions = new ActionManager<App>(this, "app");
+	private readonly shortcutHandler = new ShortcutHandler(this.actions);
+
+	public readonly projectManager = new ProjectManager(this);
+	public readonly editor = new Editor(this);
+
+	public constructor() {
+		this.menubar = this.createMenubar();
+
+		if (this.settings.openLastProject) {
+			const firstProject = this.projectManager.projects[0];
+			if (firstProject) {
+				this.projectManager.load(firstProject.id);
+				return;
+			}
+		}
+
+		this.windowManager.open(ProjectManagerWindow, {});
+	}
+
+	private createMenubar() {
+		return new Menubar(this.actions, [
+			new MenuItem("File", [
+				new MenuItem("Save", SaveProjectAction),
+				new MenuItem("Save As", SaveProjectAsAction),
+				MenuSeparator,
+				new MenuItem("Open", OpenProjectAction),
+				new RecentProjectMenuItem(this.projectManager),
+				new MenuItem("New Project", NewProjectAction),
+				MenuSeparator,
+				new MenuItem("Preferences", OpenPreferencesAction),
+				new MenuItem("Settings", OpenSettingsAction)
+			]),
+			new MenuItem("Edit", [
+				new MenuItem("Undo", () => this.actions.undo()),
+				new MenuItem("Redo", () => this.actions.redo()),
+			]),
+			new MenuItem("View", [
+				new MenuItem("World Graph", () => {
+					this.projectManager.loadedProject && this.editor.openGraph(this.projectManager.loadedProject.graphs.world);
+				}),
+			]),
+		])
+	}
+
+	private readonly render = () => {
+		useObservable(this.settings);
+
+		const fullscreenRef = useRef<HTMLDivElement>(null);
+
+		const [isFullscreen, setFullscreen] = useState(false);
+
+		useEvent("keydown", (e) => {
+			if (e.key === "F11") {
+				e.stopImmediatePropagation();
+				e.preventDefault();
+				if (document.fullscreenElement) {
+					document.exitFullscreen();
+				} else {
+					fullscreenRef.current?.requestFullscreen();
+				}
+			}
+		});
+
+		useEffect(() => {
+			const ref = fullscreenRef.current;
+
+			if (!ref)
+				return;
+
+			const onFullscreenChange = () => {
+				setFullscreen(!!document.fullscreenElement);
+			};
+
+			ref.addEventListener("fullscreenchange", onFullscreenChange);
+			return () => ref.removeEventListener("fullscreenchange", onFullscreenChange);
+		}, []);
+
+		this.shortcutHandler.useEvents();
+
+		return (
+			<AppContext value={this}>
+				<div className="app" ref={fullscreenRef}>
+					<MenuBarView menubar={this.menubar} autoHide={this.settings.autoHideMenu || isFullscreen} />
+					<div className="editor">
+						<Workspace app={this} />
+					</div>
+				</div>
+			</AppContext>
+		);
+	}
+}
+
+export type AppStorage = {
+	readonly savedProjects: ProjectInfo[];
+};

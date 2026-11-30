@@ -1,0 +1,43 @@
+{
+	"name": "@graphite/editor",
+	"private": true,
+	"version": "0.0.1",
+	"type": "module",
+	"main": "./dist/main/index.js",
+	"scripts": {
+		"start": "electron .",
+		"dev": "concurrently npm:watch-*",
+		"watch-src": "vite build --watch",
+		"watch-main": "tsc -w -p tsconfig.main.json",
+		"watch-dist": "nodemon",
+		"build-src": "tsc -b && vite build",
+		"build-main": "tsc -p tsconfig.main.json"
+	},
+	"nodemonConfig": {
+        "watch": ["dist/main"],
+        "ext": "js,json",
+        "exec": "npm run start",
+        "delay": 500
+    },
+	"dependencies": {
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1"
+	},
+	"devDependencies": {
+		"@babel/plugin-proposal-decorators": "^8.0.2",
+		"@babel/plugin-transform-typescript": "^8.0.6",
+		"@rolldown/plugin-babel": "^0.3.1",
+		"@tsconfig/strictest": "^2.0.8",
+		"@types/node": "^26.6.6",
+		"@types/react": "^19.3.0",
+		"@types/react-dom": "^19.3.0",
+		"@vitejs/plugin-react": "^6.3.0",
+		"@webgpu/types": "^0.1.74",
+		"sass": "^1.108.2",
+		"typescript": "~7.0.2",
+		"vite": "^8.3.6"
+	},
+	"allowScripts": {
+		"@parcel/watcher@2.6.0": true
+	}
+}
