@@ -125,13 +125,10 @@ export class Arch {
 		return Object.assign(entity, { id, arch });
 	}
 
-	public forEach(callback: (view: DataView, offset: number) => void) {
+	public forEach(callback: (view: DataView, count: number, itemSize: number) => void) {
 		for (let i = 0; i < this.buffers.length; i++) {
-			const view = new DataView(this.buffers[i]!);
 			const count = Math.min(this.itemCount, this.topPtr - i * this.itemCount);
-
-			for (let j = 0; j < count; j++)
-				callback(view, j * this.itemSize);
+			callback(new DataView(this.buffers[i]!), count, this.itemSize);
 		}
 	}
 }

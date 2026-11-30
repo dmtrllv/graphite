@@ -17,20 +17,32 @@ const transform = Component.create({
 
 const velocity = Component.create(Vec2);
 
-const TIMINGS: Set<number> = new Set()
-const ITEM_COUNT = 1_000_000;
-const ITER_COUNT = 3;
-
 const system = System.create(query({ transform, velocity }), (entities) => {
-	const start = performance.now();
 	entities.forEach(e => {
 		e.transform.position.x += 1;
 	});
-	const end = performance.now();
-	TIMINGS.add(end - start);
 });
 
 const app = Ecs.create();
+
+app.register(system);
+
+const benchmark = (iters: number, warm: number, callback: Function) => {
+	for (let i = 0; i < warm; i++)
+		callback();
+
+	const start = performance.now();
+
+	for (let i = 0; i < iters; i++)
+		callback();
+
+	const elapsed = performance.now() - start;
+
+	return elapsed * 1000 / iters;
+}
+
+
+const ITEM_COUNT = 1_000_000;
 
 for (let i = 0; i < ITEM_COUNT; i++) {
 	const entity = app.entity();
@@ -38,10 +50,8 @@ for (let i = 0; i < ITEM_COUNT; i++) {
 	entity.addComponent(velocity, { x: 0, y: 0 });
 }
 
-app.register(system);
-
-for (let i = 0; i < ITER_COUNT; i++) {
+const duration = benchmark(100, 10, () => {
 	app.runSystem(system);
-}
+})
 
-console.log(...TIMINGS);
+console.log(`${duration.toFixed(2)} µs per iteration`);

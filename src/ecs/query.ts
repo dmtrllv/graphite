@@ -37,10 +37,13 @@ export abstract class Query<T extends ComponentMap = ComponentMap> {
 
 	public forEach(callback: (entity: ResolvedEntity<T>) => void) {
 		for (const [arch, EntityView] of this.arches) {
-			arch.forEach((view, offset) => {
+			arch.forEach((view, count, itemSize) => {
 				const entity = new EntityView(view);
-				entity.setOffset(offset);
-				callback(entity as any);
+
+				for (let i = 0; i < count; i++) {
+					entity.setOffset(i * itemSize);
+					callback(entity as any);
+				}
 			});
 		}
 	}
