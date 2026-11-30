@@ -1,4 +1,4 @@
-import { GraphEditor } from "../editor";
+import { GraphEditor } from "../graph-editor";
 import { Action } from "../../../actions";
 
 @Action.register(() => GraphEditor, "undo", { shortcut: ["Ctrl", "z"] })

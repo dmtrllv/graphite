@@ -2,7 +2,7 @@ import type { Graph } from "@graphite/graph";
 import { observable } from "@reactive";
 import { GraphRenderer } from "./renderer";
 import { ActionManager } from "../../actions";
-import { Select } from "./actions";
+import { ToolManager } from "./tools";
 
 @observable
 export class GraphEditor {
@@ -10,6 +10,11 @@ export class GraphEditor {
 	public readonly renderer: GraphRenderer = new GraphRenderer();
 	
 	public readonly actions = new ActionManager<GraphEditor>(this, "graph-editor");
+	
+	public readonly tools = new ToolManager(this);
+
+	@observable
+	public accessor selected: any[] = [];
 
 	public constructor(graph: Graph) {
 		this.graph = graph;
@@ -21,13 +26,5 @@ export class GraphEditor {
 
 	public dispose() {
 		this.renderer.dispose();
-	}
-
-	public readonly onCanvasDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
-		switch (e.button) {
-			case 0:
-				this.actions.execute(Select);
-				break;
-		}
 	}
 }

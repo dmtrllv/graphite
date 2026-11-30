@@ -1,5 +1,5 @@
 import { observable, useObservable } from "@reactive";
-import { GraphEditor } from "@editor/graph/editor";
+import { GraphEditor } from "@editor/graph/graph-editor";
 import type { Graph } from "@graphite/graph";
 import { Window, type WindowOpenOptions } from "../../layout";
 import { mapChildren } from "@utils";
@@ -45,11 +45,10 @@ export class GraphEditorWindow extends Window<GraphEditorProps> {
 
 	public override render({ graph }: GraphEditorProps): React.ReactNode {
 		const renderer = useObservable(this.editor.renderer);
-
 		return (
 			<div className="graph-editor">
 				<div className="renderer" style={{ scale: renderer.scale }}>
-					<canvas ref={this.canvas} onMouseDown={this.editor.onCanvasDown} />
+					<canvas ref={this.canvas} {...this.editor.tools.handlers}/>
 					<div className="nodes" style={{ left: `calc(${renderer.offset[0]}px + 50%)`, top: `calc(${renderer.offset[1]}px + 50%)` }}>
 						{mapChildren(graph.nodes, (node) => <NodeView node={node} />)}
 					</div>

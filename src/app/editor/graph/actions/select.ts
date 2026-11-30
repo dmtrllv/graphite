@@ -1,5 +1,5 @@
 import { Action } from "../../../actions";
-import { GraphEditor } from "../editor";
+import { GraphEditor } from "../graph-editor";
 
 @Action.register(() => GraphEditor, "select", { history: true })
 export class Select extends Action<GraphEditor> {

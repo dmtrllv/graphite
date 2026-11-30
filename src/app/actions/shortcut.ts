@@ -1,4 +1,3 @@
-import { extract } from "@utils/array";
 import type { ActionManager } from "./manager";
 import type { AlphaNumeric } from "@utils";
 import { useEvent } from "../ui/hooks";
@@ -16,9 +15,18 @@ export type KeyboardSymbols = (typeof codeMap)[keyof typeof codeMap];
 
 export type ShortcutKey = AlphaNumeric | KeyboardSymbols | ModifierKey;
 
-export const normalizeShortcuts = (keys: string[]): string => {
-	const modifiers = extract(keys, (key) => Modifiers.includes(key as any)).sort();
-	return [...modifiers, ...keys.sort()].join("+")
+export type Shortcut<T extends readonly ShortcutKey[] = readonly ShortcutKey[]> =
+	T extends readonly [infer First extends ShortcutKey, ...infer Rest extends ShortcutKey[]]
+	? Rest extends readonly []
+	? `${First}`
+	: `${First}+${Shortcut<Rest>}`
+	: string;
+
+export const createShortcut = <const T extends readonly ShortcutKey[] = any>(keys: T): Shortcut<T> => {
+	const modifiers = keys.filter((key) => Modifiers.includes(key as ModifierKey)).sort();
+	const regular = keys.filter((key) => !Modifiers.includes(key as ModifierKey));
+
+	return [...modifiers, ...regular].join(" + ") as Shortcut<T>;
 };
 
 const codeMap = {
@@ -29,15 +37,25 @@ const codeMap = {
 	"escape": "Escape",
 	"space": "Space",
 	",": "Comma",
+	"<": "Comma",
 	".": "Dot",
+	">": "Dot",
 	"/": "Slash",
+	"?": "Slash",
 	"\\": "Backslash",
+	"|": "Backslash",
 	";": "Semicolon",
+	":": "Semicolon",
 	"'": "Quote",
+	"\"": "Quote",
 	"[": "Left-Bracket",
+	"{": "Left-Bracket",
 	"]": "Right-Bracket",
+	"}": "Right-Bracket",
 	"=": "Equals",
+	"+": "Equals",
 	"-": "Minus",
+	"_": "Minus",
 } as const;
 
 const parseEventKey = (key: string): ShortcutKey => {
@@ -48,7 +66,7 @@ const parseEventKey = (key: string): ShortcutKey => {
 export class ShortcutHandler {
 	private readonly manager: ActionManager<any>;
 
-	private readonly down = new Set<string>();
+	private readonly down = new Set<ShortcutKey>();
 
 	public constructor(manager: ActionManager<any>) {
 		this.manager = manager;
@@ -58,7 +76,7 @@ export class ShortcutHandler {
 		const key = parseEventKey(e.key);
 		if (!this.down.has(key)) {
 			this.down.add(key);
-			if (this.manager.executeShortcut(normalizeShortcuts(Array.from(this.down)))) {
+			if (this.manager.executeShortcut(createShortcut(Array.from(this.down)))) {
 				e.stopImmediatePropagation();
 				e.preventDefault();
 			}

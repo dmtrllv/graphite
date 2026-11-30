@@ -1,16 +1,19 @@
 import { assert } from "@utils";
 import type { ActionManager } from "./manager";
-import type { ShortcutKey } from "./shortcut";
+import { createShortcut, type Shortcut, type ShortcutKey } from "./shortcut";
 
 const META = Symbol();
 const REGISTRY = Symbol();
 
-type ActionRegisterOptions = Partial<Omit<ActionMeta, "id">>;
+export type ActionRegisterOptions<T extends readonly ShortcutKey[]> = {
+	readonly history?: boolean;
+	readonly shortcut?: T | Shortcut<T> | undefined;
+};
 
-export type ActionMeta = {
+export type ActionMeta<T extends Shortcut<any>> = {
 	readonly id: string;
 	readonly history: boolean;
-	readonly shortcut: ShortcutKey[] | null;
+	readonly shortcut: T | undefined;
 	readonly target: () => TargetType;
 };
 
@@ -19,19 +22,19 @@ type TargetType<T = any> = new (...args: any[]) => T;
 export abstract class Action<T> {
 	private static readonly [REGISTRY] = new Set<ActionType<any>>();
 
-	private static [META]?: ActionMeta;
+	private static [META]?: ActionMeta<any>;
 
 	public static getAll(): Array<ActionType<any>> {
 		return Array.from(Action[REGISTRY]);
 	}
 
-	public static register<T>(target: () => TargetType<T>, id: string, { shortcut = null, history = false }: ActionRegisterOptions = {}): (target: ActionType<T, any>, context: ClassDecoratorContext) => any {
+	public static register<T, S extends readonly ShortcutKey[]>(target: () => TargetType<T>, id: string, { shortcut, history = false }: ActionRegisterOptions<S> = {}): (target: ActionType<T, any>, context: ClassDecoratorContext) => any {
 		return (ActionClass) => {
 			Action[REGISTRY].add(Object.assign(ActionClass, {
 				[META]: {
 					id,
 					target,
-					shortcut,
+					shortcut: Array.isArray(shortcut) ? createShortcut(shortcut) : shortcut,
 					history
 				}
 			}));
@@ -46,8 +49,8 @@ export abstract class Action<T> {
 		return this[META]?.history ?? false;
 	}
 
-	public static get shortcut(): string[] | null {
-		return this[META]?.shortcut ?? null;
+	public static get shortcut(): Shortcut<any> | undefined {
+		return this[META]?.shortcut;
 	}
 
 	public static get targetType(): TargetType {
@@ -71,6 +74,8 @@ export type ActionType<T, Args extends any[] = any[]> = {
 
 	get id(): string;
 	get usesHistory(): boolean;
-	get shortcut(): string[] | null;
+	get shortcut(): Shortcut<any> | undefined;
 	get targetType(): TargetType;
 };
+
+export const isActionType = (type: any): type is ActionType<any, any> => type && ("targetType" in type);

@@ -5,7 +5,7 @@ import type { App } from "./app";
 import { arrayOf, synced } from "./storage";
 import type { UUID } from "@utils";
 import { ProjectManagerWindow } from "./windows";
-import { GraphEditorWindow } from "@editor/graph/editor-window";
+import { GraphEditorWindow } from "@editor/graph/graph-editor-window";
 
 @observable
 export class ProjectManager {
@@ -35,14 +35,14 @@ export class ProjectManager {
 		this.app = app;
 	}
 
-	public save(project: Project) {
+	public save(project: Project | null = this._activeProject) {
 		if (!project)
 			return false;
 
 		return false;
 	}
 
-	public saveAs(name: string, project: Project): boolean {
+	public saveAs(name: string, project: Project | null = this._activeProject): boolean {
 		if (!project)
 			return false;
 

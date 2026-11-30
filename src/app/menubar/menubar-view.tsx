@@ -1,13 +1,13 @@
 import { useRef, useState } from "react";
-import { MenuItem, type Menubar } from "./menubar";
+import { isMenuAction, MenuItem, MenuSeparator, type Menubar, type MenuItemChild } from "./menubar";
 import { useObservable } from "@reactive";
 import { useEvent } from "../ui/hooks";
 import { getChildrenAtPath, getFirstItem, getLastItem } from "./utils";
-import { MenuItems } from "./items";
+import { isActionType } from "../actions";
 
 import "./menubar.scss";
 
-export const MenuBarView = ({ menubar, autoHide }: { menubar: Menubar, autoHide?: boolean }) => {
+export const MenuBarView = <T extends any>({ menubar, autoHide }: { menubar: Menubar<T>, autoHide?: boolean }) => {
 	useObservable(menubar);
 
 	const rootRef = useRef<HTMLDivElement>(null);
@@ -23,9 +23,14 @@ export const MenuBarView = ({ menubar, autoHide }: { menubar: Menubar, autoHide?
 		setActivePath([]);
 	};
 
-	const execute = (item: MenuItem) => {
-		item.action?.(item, menubar);
-		close();
+	const execute = (item: MenuItem<T>) => {
+		if (item.action) {
+			if (isActionType(item.action))
+				menubar.actionManager.execute(item.action);
+			else if (isMenuAction(item.action))
+				item.action(item, menubar);
+			close();
+		}
 	};
 
 	const moveSelection = (direction: number) => {
@@ -218,11 +223,64 @@ export const MenuBarView = ({ menubar, autoHide }: { menubar: Menubar, autoHide?
 							{item.text}
 						</button>
 						{activeIndex === index && isOpen && (
-							<MenuItems execute={execute} setActivePath={setActivePath} children={item.children} parentPath={[]} activePath={activePath} />
+							<div className="menu-dropdown" role="menu">
+								{item.children.map((item, i) => <MenuItemView key={i} item={item} parentPath={[]} index={i} activePath={activePath} execute={execute} setActivePath={setActivePath} />)}
+							</div>
 						)}
 					</div>
 				)
 			})}
+		</div>
+	);
+};
+
+type MenuItemProps<T> = {
+	parentPath: number[];
+	activePath: number[];
+	setActivePath: (path: number[]) => void;
+	execute: (item: MenuItem<T>) => void;
+	index: number;
+	item: MenuItemChild<T>;
+};
+
+const MenuItemView = <T extends any>({ index, item, parentPath, activePath, execute, setActivePath }: MenuItemProps<T>) => {
+	const path = [...parentPath, index];
+
+	if (item === MenuSeparator)
+		return <div key={`separator-${index}`} className="menu-separator" role="separator" />;
+
+	if (!(item instanceof MenuItem))
+		return null;
+
+	useObservable(item);
+
+	const selected = activePath.length >= path.length && path.every((value, i) => activePath[i] === value);
+	const hasChildren = item.children.some(item => item instanceof MenuItem);
+
+	const onPointerEnter = (e: React.PointerEvent) => {
+		e.stopPropagation();
+		setActivePath(path);
+	};
+
+	const onClick = () => {
+		if (hasChildren)
+			setActivePath(path);
+		else
+			execute(item);
+	};
+
+	return (
+		<div key={item.text} className={`menu-item${selected ? " selected" : ""}`}>
+			<button className="menu-item-button" onPointerEnter={onPointerEnter} onClick={onClick}>
+				<span className="text">{item.text}</span>
+				<span className="shortcut">{item.shortcut}</span>
+				{hasChildren && <span className="menu-submenu-indicator">&rsaquo;</span>}
+			</button>
+			{selected && hasChildren && (
+				<div className="menu-submenu" role="menu">
+					{item.children.map((item, i) => <MenuItemView key={i} item={item} parentPath={path} index={i} activePath={activePath} execute={execute} setActivePath={setActivePath} />)}
+				</div>
+			)}
 		</div>
 	);
 };

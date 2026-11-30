@@ -1,10 +1,5 @@
 import { Action, type ActionType } from "./action";
-import { normalizeShortcuts } from "./shortcut";
-
-export type ActionOptions = {
-	shortcut?: string[];
-	history?: boolean;
-};
+import { createShortcut, type Shortcut, type ShortcutKey } from "./shortcut";
 
 export class ActionManager<T> {
 	public readonly target: T;
@@ -14,7 +9,7 @@ export class ActionManager<T> {
 	private history: Action<T>[] = [];
 
 	private readonly actions: ActionType<any, any[]>[];
-	private readonly shortcutActions: Record<string, ActionType<any, any[]>> = {};
+	private readonly shortcutActions: Record<Shortcut, ActionType<any, any[]>> = {};
 
 	public constructor(target: T, id: string) {
 		this.target = target;
@@ -22,17 +17,40 @@ export class ActionManager<T> {
 		this.actions = Action.getAll().filter(action => {
 			if (target instanceof action.targetType) {
 				if (action.shortcut) {
-					const shortcut = normalizeShortcuts(action.shortcut);
-					if (shortcut in this.shortcutActions) {
-						console.warn(`Duplicate shortcut ${shortcut}!`);
+					if (action.shortcut in this.shortcutActions) {
+						console.warn(`Duplicate shortcut ${action.shortcut}!`);
 					} else {
-						this.shortcutActions[shortcut] = action;
+						this.shortcutActions[action.shortcut] = action;
 					}
 				}
 				return true;
 			}
 			return false;
 		});
+	}
+
+	public registerShortcut<const T extends readonly ShortcutKey[]>(shortcut: Shortcut<T> | T, action: (target: T) => void) {
+		const s = (Array.isArray(shortcut) ? createShortcut(shortcut) : shortcut) as Shortcut;
+		
+		if(s in this.shortcutActions) {
+			console.warn(`Duplicate shortcut ${s}!`);
+			return () => {};
+		}
+
+		this.shortcutActions[s] = class extends Action<T> {
+			public override exec(): void {
+				action(this.target);
+			}
+		}
+
+		let unsubscribed = false;
+
+		return () => {
+			if(unsubscribed)
+				return;
+			unsubscribed = true;
+			delete this.shortcutActions[s];
+		};
 	}
 
 	public activate(manager: ActionManager<any>) {
@@ -66,7 +84,7 @@ export class ActionManager<T> {
 			return true;
 
 		const action = this.shortcutActions[shortcut];
-		
+
 		if (!action)
 			return false;
 
@@ -74,6 +92,10 @@ export class ActionManager<T> {
 	}
 
 	public undo() {
+
+	}
+
+	public redo() {
 
 	}
 }
