@@ -12,30 +12,7 @@
 		"verbatimModuleSyntax": true,
 		"moduleDetection": "force",
 		"noEmit": true,
-		"jsx": "react-jsx",
-		"paths": {
-			"@reactive": [
-				"./src/reactive/index.ts"
-			],
-			"@graphite": [
-				"./src/graphite/index.ts"
-			],
-			"@graphite/*": [
-				"./src/graphite/*"
-			],
-			"@editor": [
-				"./src/app/editor/index.ts"
-			],
-			"@editor/*": [
-				"./src/app/editor/*"
-			],
-			"@utils": [
-				"./src/utils/index.ts"
-			],
-			"@utils/*": [
-				"./src/utils/*"
-			]
-		}
+		"jsx": "react-jsx"
 	},
 	"include": [ "src" ],
 	"extends": "@tsconfig/strictest"
