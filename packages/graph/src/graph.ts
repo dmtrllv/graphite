@@ -1,11 +1,22 @@
-import { EventEmitter } from "@graphite/utils";
+import { assert, EventEmitter } from "@graphite/utils";
 import type { SerializedEdge } from "./edge";
 import type { GraphManager } from "./manager";
 import type { Node, NodeConstructorState, NodePosition, NodeType, SerializedNode } from "./node";
 import { GraphInputNode, GraphNode, GraphOutputNode, type GraphNodeValues } from "./nodes/graph";
 import type { Type } from "./types";
 
+const REGISTRY = new Map<string, GraphType<any, any, any, any>>();
+
+export const getGraphType = (id: string) => assert.notNull(REGISTRY.get(id));
 export abstract class Graph<I extends GraphIOTypes = GraphIOTypes, O extends GraphIOTypes = GraphIOTypes, State extends {} = {}> extends EventEmitter<GraphEvents> {
+	public static readonly typeId: string = "__ABSTRACT_GRAPH__";
+
+	public static readonly register = (typeId: string) => (Class: GraphType<any, any, any, any>) => {
+		assert(!REGISTRY.has(typeId));
+		REGISTRY.set(typeId, Class);
+		Object.assign(Class, { typeId });
+	}
+
 	public static deserialize<T extends typeof Graph<I, O, any>, I extends GraphIOTypes, O extends GraphIOTypes>(this: T, state: ReturnType<InstanceType<T>["toJSON"]>): InstanceType<T>["state"] & GraphIOState<I, O> {
 		return state;
 	}
@@ -17,7 +28,7 @@ export abstract class Graph<I extends GraphIOTypes = GraphIOTypes, O extends Gra
 
 	public readonly getRevision = () => this.emitCount;
 
-	public get type() { return this.constructor.name; }
+	public get type() { return (this.constructor as GraphType<any, any, any, any>).typeId; }
 
 	public get requiredInputTypes(): Partial<I> { return {}; }
 	public get requiredOutputTypes(): Partial<O> { return {}; }
@@ -88,7 +99,7 @@ export abstract class Graph<I extends GraphIOTypes = GraphIOTypes, O extends Gra
 
 	public removeNode(node: Node) {
 		const removed = this.manager.removeNode(node);
-		if(removed)
+		if (removed)
 			this.emit("node-removed", { graph: this, node });
 		return removed;
 	}
@@ -144,6 +155,8 @@ export type GraphInputTypes<T extends Graph> = T extends Graph<infer I, any, any
 
 export interface GraphType<T extends Graph<I, O, State>, I extends GraphIOTypes, O extends GraphIOTypes, State extends {} = any> {
 	new(id: number, manager: GraphManager, state: GraphState<State>): T;
+	readonly typeId: string;
+	readonly register: (typeId: string) => (Class: GraphType<any, any, any, any>) => void;
 	deserialize<T extends typeof Graph<I, O, any>, I extends GraphIOTypes, O extends GraphIOTypes>(this: T, state: ReturnType<InstanceType<T>["toJSON"]>): InstanceType<T>["state"] & GraphIOState<I, O>;
 }
 

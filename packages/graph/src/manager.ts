@@ -1,7 +1,6 @@
 import { Allocator, assert } from "@graphite/utils";
 import { Edge } from "./edge";
-import { Graph, type GraphIOTypes, type GraphState, type GraphType, type SerializedGraph } from "./graph";
-import { parseGraphType } from "./graph-types";
+import { getGraphType, Graph, type GraphIOTypes, type GraphState, type GraphType, type SerializedGraph } from "./graph";
 import { Node, type NodeInputKeys, type NodeInputTypes, type NodeOutputKeys, type NodeOutputTypes, type NodePosition, type NodeType } from "./node";
 import { GraphNode, GraphOutputNode } from "./nodes/graph";
 import { InputPort, OutputPort } from "./port";
@@ -110,7 +109,7 @@ export class GraphManager {
 		const [_, ...graphs] = all;
 		graphs.forEach(graph => {
 			// TODO: fix this
-			const GraphType = parseGraphType(graph.type);
+			const GraphType = getGraphType(graph.type);
 			const g = this.graphs.allocAt(graph.id, GraphType, this, GraphType.deserialize(graph.state));
 			this.nodes.set(g, new Allocator(Node));
 			this.edges.set(g, new Allocator(Edge));
