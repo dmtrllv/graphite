@@ -10,11 +10,10 @@ import type { ProjectInfo } from "./project";
 import { ActionManager } from "./actions";
 import { ProjectManager } from "./project-manager";
 import { Settings } from "./settings";
-import { Editor } from "./editor/editor";
 import { useEvent } from "./ui/hooks";
 import { useObservable } from "@graphite/reactive";
 import { ShortcutHandler } from "./actions/shortcut";
-import { SaveProjectAction, SaveProjectAsAction, OpenProjectAction, OpenPreferencesAction, OpenSettingsAction, NewProjectAction } from "./editor/actions";
+import { SaveProjectAction, SaveProjectAsAction, OpenProjectAction, OpenPreferencesAction, OpenSettingsAction, NewProjectAction } from "./actions";
 import { RecentProjectMenuItem } from "./menubar/recent-projects";
 
 import "./app.scss";
@@ -39,7 +38,6 @@ export class App {
 	private readonly shortcutHandler = new ShortcutHandler(this.actions);
 
 	public readonly projectManager = new ProjectManager(this);
-	public readonly editor = new Editor(this);
 
 	public constructor() {
 		this.menubar = this.createMenubar();

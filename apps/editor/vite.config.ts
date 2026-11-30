@@ -39,6 +39,7 @@ export default defineConfig({
 		tsconfigPaths: true
 	},
 	build: {
+		minify: false,
 		outDir: "dist/app",
 		emptyOutDir: true,
 		watch: {},

@@ -23,7 +23,8 @@
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
 		"@graphite/utils": "0.0.1",
-		"@graphite/reactive": "0.0.1"
+		"@graphite/reactive": "0.0.1",
+		"@graphite/graph": "0.0.1"
 	},
 	"devDependencies": {
 		"@babel/plugin-proposal-decorators": "^8.0.2",
