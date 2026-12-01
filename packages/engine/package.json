@@ -1,4 +1,17 @@
 {
 	"name": "@graphite/engine",
-	"version": "0.0.1"
+	"version": "0.0.1",
+	"scripts": {
+		"build": "tsc",
+		"watch": "tsc -w"
+	},
+	"dependencies": {
+		"@graphite/core": "0.0.1",
+		"@graphite/utils": "0.0.1"
+	},
+	"exports": {
+		".": {
+			"import": "./src/index.ts"
+		}
+	}
 }

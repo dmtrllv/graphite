@@ -6,6 +6,7 @@ export declare class Allocator<T extends {
     readonly type: ObjectConstructor<T>;
     constructor(type: ObjectConstructor<T>);
     private nextId;
+    private assertType;
     alloc<U extends new (id: number, ...args: Args) => T, Args extends any[]>(type: U, ...args: Args): InstanceType<U>;
     allocAt<U extends new (id: number, ...args: Args) => T, Args extends any[]>(id: number, type: U, ...args: Args): InstanceType<U>;
     get(id: number): T | undefined;

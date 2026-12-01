@@ -10,7 +10,7 @@ export class InputPort<T extends Node, K extends NodeInputKeys<T>, U extends Nod
 	public get type(): U {
 		if (!(this.key in this.node.inputTypes))
 			throw new Error(`${this} is not a valid input port!`);
-		return this.node.inputTypes[this.key] as any;
+		return this.node.inputTypes[this.key as any] as any;
 	}
 
 	public get edge(): Edge<U> | null {
@@ -36,7 +36,7 @@ export class OutputPort<T extends Node, K extends NodeOutputKeys<T>, U extends N
 	public get type(): U {
 		if (!(this.key in this.node.outputTypes))
 			throw new Error(`${this} is not a valid output port!`)
-		return this.node.outputTypes[this.key] as any;
+		return this.node.outputTypes[this.key as any] as any;
 	}
 
 	public get edges(): Edge<U>[] {

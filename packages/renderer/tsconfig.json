@@ -1,0 +1,14 @@
+{
+	"compilerOptions": {
+		"rootDir": "./src",
+		"outDir": "./dist",
+		"target": "esnext",
+		"lib": [ "ESNext", "DOM" ],
+		"skipLibCheck": true,
+		"module": "esnext",
+		"verbatimModuleSyntax": true,
+		"declarationDir": "./types",
+		"declaration": true
+	},
+	"extends": "@tsconfig/strictest"
+}

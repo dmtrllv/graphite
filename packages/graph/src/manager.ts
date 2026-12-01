@@ -204,7 +204,7 @@ export class GraphManager {
 		for (const serialized of serializedGraphs) {
 			const graph = this.getGraph(serialized.id);
 			const nodes = assert.notNull(this.nodes.get(graph));
-			const edges = assert.notNull(this.edges.get(graph));
+			//const edges = assert.notNull(this.edges.get(graph));
 
 			for (const data of serialized.edges) {
 				const source = assert.notNull(nodes.get(data.source), `Missing source node ${data.source} in graph ${graph.id}!`);
