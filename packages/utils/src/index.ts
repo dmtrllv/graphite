@@ -10,3 +10,4 @@ export * from "./types";
 export * from "./event-emitter";
 export * from "./serializable";
 export * from "./date-time";
+export * from "./state-machine";

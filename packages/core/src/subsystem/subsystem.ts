@@ -14,7 +14,7 @@ export abstract class Subsystem<T extends SubsystemConfig = SubsystemConfig> {
 	public static getAll(): Set<SubsystemType<any, any>> {
 		return new Set(REGISTRY.keys());
 	}
-	
+
 	public static getMeta<T extends Subsystem<any>>(this: SubsystemType<T, any>): SubsystemMeta<T> {
 		return assert.notNull(REGISTRY.get(this), `Subsystem ${this.name} is not registered!`);
 	}
@@ -29,9 +29,10 @@ export abstract class Subsystem<T extends SubsystemConfig = SubsystemConfig> {
 		this.config = config;
 	}
 
-	public initialize(context: SubsystemContext) {}
-
-	public dispose() {}
+	public initialize(_context: SubsystemContext) { }
+	public start(): void | Promise<void> { }
+	public stop(): void | Promise<void> { }
+	public dispose(): void | Promise<void> { }
 }
 
 export type SubsystemType<T extends Subsystem<Config> = Subsystem<any>, Config extends SubsystemConfig = any> = new (config: Config) => T;
@@ -41,9 +42,5 @@ export type SubsystemMeta<T extends Subsystem<any>> = {
 	readonly id: string;
 	readonly name: string;
 	readonly config: InferSubsystemConfigType<T>;
+	readonly requires?: SubsystemType<any>[];
 }
-
-export type ConfigDefinition = {
-
-};
-
