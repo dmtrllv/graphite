@@ -39,9 +39,11 @@ export class SubsystemConfig {
 
 export const config = SubsystemConfig.config;
 
+export type SubsystemConfigProps<T extends SubsystemConfig> = Partial<Omit<T, "getMeta">>;
+
 export interface SubsystemConfigType<T extends SubsystemConfig> {
 	new(): T;
-	create(data: Partial<Omit<T, "getMeta">>): T;
+	create(data: SubsystemConfigProps<T>): T;
 	getMeta(): SubsystemConfigMeta<T>;
 };
 

@@ -1,11 +1,5 @@
-import { Subsystem } from "@graphite/core";
-import { GpuConfig } from "./config";
+import { ResourceManager } from "@graphite/core";
 
-@Subsystem.register({
-	id: "graphite.gpu",
-	name: "Graphite GPU",
-	config: GpuConfig,
-})
-export class Gpu extends Subsystem<GpuConfig> {
-
+export class Gpu extends ResourceManager {
+	
 }

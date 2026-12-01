@@ -5,6 +5,7 @@
 		"./apps/*"
 	],
 	"scripts": {
+		"dev": "npm run dev --workspace apps/editor",
 		"build": "npm run build --workspaces --if-present"
 	},
 	"devDependencies": {

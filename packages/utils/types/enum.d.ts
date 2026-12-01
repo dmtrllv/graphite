@@ -4,6 +4,9 @@ export declare const isVariant: <T extends Enum<any>>(type: T, value: any) => va
 export type EnumType<T extends Enum<any>> = T extends Enum<infer U> ? U[number] & {
     readonly [ENUM_TYPE]: Enum<U>;
 } : never;
+export type EnumValue<T extends readonly string[] = readonly string[]> = T[number] & {
+    readonly [ENUM_TYPE]: Enum<T>;
+};
 export type Enum<T extends readonly string[]> = {
     readonly [K in T[number]]: K & {
         readonly [ENUM_TYPE]: Enum<T>;

@@ -3,7 +3,7 @@
 		"rootDir": "./src",
 		"outDir": "./dist",
 		"target": "esnext",
-		"lib": [ "ESNext" ],
+		"lib": [ "ESNext", "DOM" ],
 		"skipLibCheck": true,
 		"module": "esnext",
 		"verbatimModuleSyntax": true,

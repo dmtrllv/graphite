@@ -1,17 +1,18 @@
-import { Subsystem } from "@graphite/core";
 import { App } from "./app";
-
-import { Engine } from "@graphite/engine";
-import { Renderer, RendererConfig } from "@graphite/renderer";
 
 App.run(document.getElementById("root")!);
 
+
+
+import { Engine } from "@graphite/engine";
+import { Renderer } from "@graphite/renderer";
+
 const engine = new Engine();
 
-const rendererConfig = RendererConfig.create({});
+engine.register(Renderer, {
+	vsync: false,
+});
 
-const renderer = new Renderer(rendererConfig);
+await engine.initialize();
 
-engine.subsystems.register(renderer);
-
-console.log(Subsystem.getAll());
+await engine.start();

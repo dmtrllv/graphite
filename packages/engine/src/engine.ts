@@ -1,62 +1,72 @@
-import { StateMachine, type InferStateMachine, type InferStateType } from "@graphite/utils";
 import { SubsystemManager } from "./subsystem-manager";
-import { SubsystemContext } from "@graphite/core";
 import { EngineScheduler } from "./scheduler";
-
-
-export const EngineState = StateMachine.create(
-	"Constructed",
-	"Initializing",
-	"Initialized",
-	"Starting",
-	"Running",
-	"Stopping",
-	"Stopped",
-	"Disposing",
-	"Disposed",
-	"Error",
-);
-
-export type EngineState = InferStateMachine<typeof EngineState>;
-export type EngineStateTypes = InferStateType<typeof EngineState>;
+import { Subsystem, SubsystemConfig, SubsystemContext, type SubsystemConfigProps, type SubsystemType } from "@graphite/core";
+import { EngineState, type EngineStateType } from "./state";
+import { assert } from "@graphite/utils";
+import { ResourceManagers } from "./resource-managers";
 
 export class Engine {
-	private readonly state = new EngineState(EngineState.State.Constructed);
+	private readonly state = new EngineState("constructed");
 
+	private readonly resources = new ResourceManagers();
 	private readonly scheduler = new EngineScheduler();
-	public readonly subsystems = new SubsystemManager();
+	private readonly subsystems = new SubsystemManager();
+
+	public get errors(): any[] {
+		if (this.state.is("errored")) {
+			return this.state.errors;
+		}
+		return [];
+	}
 
 	public constructor() { }
 
+	private readonly transition = async <T>(start: EngineStateType, end: EngineStateType, callback: () => any): Promise<T> => {
+		try {
+			this.state.transition(start);
+			const result = await callback();
+			this.state.transition(end);
+			return result;
+		} catch (e) {
+			if (!this.state.is("errored"))
+				this.state.transition("errored", { errors: [e] });
+			throw e;
+		}
+	}
+
+	public register<T extends Subsystem<Config> = Subsystem<any>, Config extends SubsystemConfig = any>(subsystem: SubsystemType<T, Config>, config: SubsystemConfigProps<Config> = {}) {
+		assert(this.state.is("constructed"));
+		const meta = subsystem.getMeta();
+		meta.resources?.forEach(type => this.resources.register(type));
+		console.log(`Registered subsysten ${meta.name}`);
+		this.subsystems.register(subsystem, config);
+	}
+
 	public async initialize() {
-		this.state.transition({
-			from: EngineState.State.Constructed,
-			before: EngineState.State.Initializing,
-			to: EngineState.State.Initialized,
-		}, () => this.subsystems.initialize(new SubsystemContext(this.scheduler)));
+		return this.transition("initializing", "initialized", async () => {
+			await this.resources.initialize();
+			await this.subsystems.initialize(new SubsystemContext(this.scheduler, this.resources));
+		});
 	}
 
 	public async start() {
-		this.state.transition({
-			from: EngineState.State.Initialized,
-			before: EngineState.State.Starting,
-			to: EngineState.State.Running,
-		}, () => this.subsystems.start());
+		return this.transition("starting", "running", async () => {
+			await this.resources.start();
+			await this.subsystems.start();
+		});
 	}
 
 	public async stop() {
-		this.state.transition({
-			from: EngineState.State.Running,
-			before: EngineState.State.Stopping,
-			to: EngineState.State.Stopped,
-		}, () => this.subsystems.stop());
+		return this.transition("stopping", "stopped", async () => {
+			await this.resources.stop();
+			await this.subsystems.stop()
+		});
 	}
 
 	public dispose() {
-		this.state.transition({
-			from: EngineState.State.Running,
-			before: EngineState.State.Stopping,
-			to: EngineState.State.Stopped,
-		}, () => this.subsystems.dispose());
+		return this.transition("disposing", "disposed", async () => {
+			await this.resources.dispose();
+			await this.subsystems.dispose();
+		});
 	}
 }

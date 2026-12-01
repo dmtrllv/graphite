@@ -1,93 +1,47 @@
-import { Subsystem, SubsystemContext, type SubsystemType } from "@graphite/core";
-import { assert, StateMachine, type InferStateMachine, type InferStateType } from "@graphite/utils";
-
-type RegisteredSubsystem = {
-	readonly subsystem: Subsystem;
-	state: SubsystemState;
-};
-
-export const SubsystemState = StateMachine.create(
-	"Registered",
-	"Initializing",
-	"Initialized",
-	"Starting",
-	"Running",
-	"Stopping",
-	"Stopped",
-	"Disposing",
-	"Disposed",
-	"Error",
-);
-
-export type SubsystemState = InferStateMachine<typeof SubsystemState>;
-export type SubsystemStateTypes = InferStateType<typeof SubsystemState>;
+import { Subsystem, SubsystemConfig, SubsystemContext, type ISubsystem, type SubsystemConfigProps, type SubsystemType } from "@graphite/core";
+import { assert, capitalize } from "@graphite/utils";
 
 export class SubsystemManager {
-	private readonly subsystems = new Map<SubsystemType, RegisteredSubsystem>();
+	private readonly subsystems = new Map<SubsystemType, Subsystem<any>>();
 
-	public register(subsystem: Subsystem) {
-		assert(!this.subsystems.has(subsystem.type));
-		this.subsystems.set(subsystem.type, { subsystem, state: new SubsystemState(SubsystemState.State.Registered) });
+	private async forwardCall<K extends keyof ISubsystem>(key: K, ...args: ISubsystem[K] extends (...args: infer Args) => any ? Args : []): Promise<void> {
+		const errors: any[] = []
+		await Promise.all(this.subsystems.values().map(async (s) => {
+			try {
+				const k = key === "initialize" ? "initialing" : (key + "ing");
+				console.log(`${capitalize(k)} subsystem ${s.type.getMeta().name}`);
+				return await (s as any)[key](...args);
+			} catch (e) {
+				errors.push(e);
+				return;
+			}
+		}));
+		if (errors.length > 0)
+			throw new Error(undefined, { cause: errors });
+	}
+
+	public register<T extends Subsystem<Config> = Subsystem<any>, Config extends SubsystemConfig = any>(subsystem: SubsystemType<T, Config>, config: SubsystemConfigProps<Config> = {}) {
+		assert(!this.subsystems.has(subsystem));
+		this.subsystems.set(subsystem, new subsystem(subsystem.getMeta().config.create(config)));
 	}
 
 	public get<T extends Subsystem>(type: SubsystemType): T {
-		return assert.notNull(this.subsystems.get(type)).subsystem as T;
+		return assert.notNull(this.subsystems.get(type)) as T;
 	}
 
-	private async transition(from: SubsystemStateTypes, before: SubsystemStateTypes, to: SubsystemStateTypes, callback: (subsystem: Subsystem) => any): Promise<SubsystemError[]> {
-		const errors: SubsystemError[] = [];
-		await Promise.all(this.subsystems.values().map(async s => s.state.transition({
-			from,
-			before,
-			to,
-			error: SubsystemState.State.Error
-		}, () => callback(s.subsystem))));
-		return errors;
+	public initialize(ctx: SubsystemContext) {
+		return this.forwardCall("initialize", ctx);
 	}
 
-	public async initialize(context: SubsystemContext) {
-		return this.transition(
-			SubsystemState.State.Registered,
-			SubsystemState.State.Initializing,
-			SubsystemState.State.Initialized,
-			s => s.initialize(context)
-		);
+	public start() {
+		return this.forwardCall("start");
 	}
 
-	public async start() {
-		return this.transition(
-			SubsystemState.State.Initialized,
-			SubsystemState.State.Starting,
-			SubsystemState.State.Running,
-			s => s.start()
-		);
-	}
-
-	public async stop() {
-		return this.transition(
-			SubsystemState.State.Running,
-			SubsystemState.State.Stopping,
-			SubsystemState.State.Stopped,
-			s => s.stop()
-		);
+	public stop() {
+		return this.forwardCall("stop");
 	}
 
 	public dispose() {
-		return this.transition(
-			SubsystemState.State.Running,
-			SubsystemState.State.Stopping,
-			SubsystemState.State.Stopped,
-			s => s.stop()
-		);
-	}
-}
-
-export class SubsystemError {
-	public readonly subsystem: Subsystem;
-	public readonly error: any;
-
-	public constructor(subsystem: Subsystem, error: any) {
-		this.subsystem = subsystem;
-		this.error = error;
+		return this.forwardCall("dispose");
 	}
 }
