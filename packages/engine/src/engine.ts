@@ -21,9 +21,7 @@ export class Engine {
 		return [];
 	}
 
-	public constructor() {
-		
-	}
+	public constructor() {}
 
 	private readonly transition = async <T>(start: EngineStateType, end: EngineStateType, callback: () => any): Promise<T> => {
 		try {
@@ -62,15 +60,15 @@ export class Engine {
 
 	public async stop() {
 		return this.transition("stopping", "stopped", async () => {
-			await this.resources.stop();
 			await this.subsystems.stop()
+			await this.resources.stop();
 		});
 	}
 
 	public dispose() {
 		return this.transition("disposing", "disposed", async () => {
-			await this.resources.dispose();
 			await this.subsystems.dispose();
+			await this.resources.dispose();
 		});
 	}
 }

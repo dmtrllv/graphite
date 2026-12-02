@@ -4,6 +4,7 @@
 		"outDir": "./dist",
 		"target": "esnext",
 		"lib": [ "ESNext", "DOM" ],
+		"types": [ "@webgpu/types" ],
 		"skipLibCheck": true,
 		"module": "esnext",
 		"verbatimModuleSyntax": true,

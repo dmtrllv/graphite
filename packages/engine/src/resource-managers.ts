@@ -1,4 +1,3 @@
-
 import type { ResourceManager, ResourceManagerType, ResourceManagerMap } from "@graphite/core";
 import { assert, capitalize } from "@graphite/utils";
 import { Engine } from "./engine";
