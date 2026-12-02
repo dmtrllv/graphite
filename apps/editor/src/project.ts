@@ -1,5 +1,5 @@
 import type { UUID } from "@graphite/utils";
-import { assert, DateTime, serializable } from "@graphite/utils";
+import { assert, DateTime, recordOf, serializable } from "@graphite/utils";
 import { observable } from "@graphite/reactive";
 import { sync } from "./storage";
 import { Engine } from "@graphite/engine";
@@ -10,7 +10,7 @@ import { Renderer, RendererConfig } from "@graphite/renderer";
 @serializable
 export class ProjectSettings {
 	@observable
-	@serializable(Object)
+	@serializable(recordOf(id => Subsystem.getById(id)!.getMeta().config))
 	public accessor subsystems: Record<string, SubsystemConfig> = {
 		[Renderer.getMeta().id]: RendererConfig.create()
 	};
@@ -32,12 +32,11 @@ export class Project {
 			const config = this.settings.subsystems[id]!;
 			this.engine.register(Type, config);
 		}
-		console.log(this.settings.subsystems);
+		console.log(this.settings)
 	}
 
 	public initialize() {
 		this.engine.initialize();
-		console.log(this.engine);
 	}
 }
 

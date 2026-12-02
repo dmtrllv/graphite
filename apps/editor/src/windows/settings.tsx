@@ -5,10 +5,10 @@ import type { Settings } from "../settings";
 import { NumberInput, Toggle } from "../ui/inputs";
 import { useEffect } from "react";
 import { Subsystem, type SubsystemConfig } from "@graphite/core";
-
-import "./styles/settings.scss";
 import type { Project } from "../project";
 import { TextInput } from "../ui/inputs/text";
+
+import "./styles/settings.scss";
 
 const Preferences = ({ }: { settings: Settings }) => {
 	return (
@@ -114,22 +114,25 @@ export class ProjectSettingsWindow extends Window<{}> {
 }
 
 export const SubsystemSettings = ({ id, config, project }: { project: Project, config: SubsystemConfig, id: string }) => {
-	useObservable(project, { recursive: true });
+	useObservable(config, { recursive: true });
 	const meta = Subsystem.getById(id)?.getMeta();
-	console.log(meta?.config);
+	const configMeta = meta?.config.getMeta() || {};
+	console.log(configMeta);
+	
 	return (
 		<div>
 			<h3>{meta?.name}</h3>
-			{mapChildren(meta?.config || [], (t, key) => {
+			{mapChildren(configMeta, ({ label }, key) => {
 				const val = config[key];
-				console.log(val, t, key)
+
+				//console.log(val, t, key)
 				switch (typeof val) {
 					case "string":
-						return <TextInput value={val} label={key} onChange={v => config[key] = v as any} />;
+						return <TextInput value={val} label={label} onChange={v => config[key] = v as any} />;
 					case "number":
-						return <NumberInput value={val} label={key} onChange={v => config[key] = v as any} />;
+						return <NumberInput value={val} label={label} onChange={v => config[key] = v as any} />;
 					case "boolean":
-						return <Toggle value={val} label={key} onChange={v => config[key] = v as any} />;
+						return <Toggle value={val} label={label} onChange={v => config[key] = v as any} />;
 				}
 				return null;
 			})}

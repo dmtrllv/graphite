@@ -8,7 +8,7 @@ export class SubsystemConfig {
 
 	public static readonly register = <T extends SubsystemConfig>(_options: ConfigInfo = {}) => (target: SubsystemConfigType<T>, ctx: ClassDecoratorContext) => {
 		(target as any)[META] = ctx.metadata[META];
-		return observable(serializable(target, ctx as any), ctx);
+		return serializable(observable(target, ctx as any), ctx);
 	}
 
 	public static readonly config = <Class, T extends SubsystemConfigValue>(type: SerializedType<T>, options: Omit<ConfigOptions<T>, "type">) => (target: any, ctx: ClassAccessorDecoratorContext<Class, T>) => {

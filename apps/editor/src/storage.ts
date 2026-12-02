@@ -128,7 +128,7 @@ export const sync: SyncDecorator = <Target>(idOrType: string | IdResolver<Target
 			constructor(...args: any[]) {
 				super(...args);
 				if (restoring)
-					return;
+				return;
 
 				const storageId = id(this);
 				const json = localStorage.getItem(storageId);
@@ -173,14 +173,8 @@ export const sync: SyncDecorator = <Target>(idOrType: string | IdResolver<Target
 			if (!(ctx.name in this[SYNCED_STATUS])) {
 				const id = this[ID_MAP][ctx.name](this);
 
-				console.log("sync resolver", {
-					name: this.info?.name,
-					info: this.info,
-					id
-				});
 
 				const json = localStorage.getItem(id);
-
 				if (json !== null) {
 					const data = deserialize(idOrType as any, JSON.parse(json));
 					wrapped.set.call(this, data);
