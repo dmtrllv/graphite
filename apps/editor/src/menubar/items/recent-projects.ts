@@ -1,6 +1,6 @@
-import type { App } from "../app";
-import type { ProjectManager } from "../project-manager";
-import { MenuItem, type MenuItemChild } from "./menubar";
+import type { App } from "../../app";
+import type { ProjectManager } from "../../project-manager";
+import { MenuItem, type MenuItemChild } from "../menubar";
 import { computed, observable } from "@graphite/reactive";
 
 @observable

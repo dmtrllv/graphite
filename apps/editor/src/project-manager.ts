@@ -20,7 +20,7 @@ export class ProjectManager {
 	private accessor _activeProject: Project | null = null;
 
 	@computed
-	public get loadedProject() {
+	public get activeProject() {
 		return this._activeProject;
 	}
 

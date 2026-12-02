@@ -17,7 +17,7 @@ export class ProjectManagerWindow extends Window<{ openSidebar?: boolean }> {
 
 	@computed
 	public override get canClose(): boolean {
-		return this.app.projectManager.loadedProject !== null;
+		return this.app.projectManager.activeProject !== null;
 	}
 
 	public override accessor isDockable: boolean = false;

@@ -1,16 +1,5 @@
-
-import {
-	createEvent,
-	dispatchBeforeChange,
-	dispatchChange,
-	dispatchDependency,
-	ensureState,
-	markObservableClass,
-	markObservableContainer,
-	setChild,
-	trackDependency,
-	isObservableInstance
-} from "./state";
+import { markObservableContainer, setChild, trackDependency, isObservableInstance, syncChildren } from "./state";
+import { createEvent, dispatchBeforeChange, dispatchChange, dispatchDependency, ensureState, markObservableClass, } from "./state";
 
 const RAW_TO_PROXY = new WeakMap<object, object>();
 const PROXY_TO_RAW = new WeakMap<object, object>();
@@ -56,6 +45,7 @@ const wrapObject = <T extends object>(target: T): T => {
 			if (!result)
 				return false;
 
+			setChild(proxy, key, Reflect.get(target, key, target));
 			dispatchChange(proxy, event);
 
 			if (!hadValue)
@@ -84,6 +74,7 @@ const wrapObject = <T extends object>(target: T): T => {
 			if (!result)
 				return false;
 
+			setChild(proxy, key, Reflect.get(target, key, target));
 			dispatchChange(proxy, event);
 
 			if (!hadValue)
@@ -106,6 +97,7 @@ const wrapObject = <T extends object>(target: T): T => {
 			if (!result)
 				return false;
 
+			setChild(proxy, key, undefined);
 			dispatchChange(proxy, event);
 			dispatchDependency(proxy, ITERATE);
 
@@ -171,6 +163,7 @@ const wrapMap = <K, V>(target: Map<K, V>): Map<K, V> => {
 						return proxy;
 
 					target.set(entry, next);
+					setChild(proxy, entry, next);
 					dispatchChange(proxy, event);
 					dispatchDependency(proxy, ITERATE);
 
@@ -194,6 +187,7 @@ const wrapMap = <K, V>(target: Map<K, V>): Map<K, V> => {
 					const result = target.delete(entry);
 
 					if (result) {
+						setChild(proxy, entry, undefined);
 						dispatchChange(proxy, event);
 						dispatchDependency(proxy, ITERATE);
 						dispatchDependency(proxy, "size");
@@ -213,6 +207,7 @@ const wrapMap = <K, V>(target: Map<K, V>): Map<K, V> => {
 						return;
 
 					target.clear();
+					syncChildren(proxy, []);
 					dispatchChange(proxy, event);
 					dispatchDependency(proxy, ITERATE);
 					dispatchDependency(proxy, "size");
@@ -277,6 +272,7 @@ const wrapSet = <T>(target: Set<T>): Set<T> => {
 						return proxy;
 
 					target.add(value);
+					setChild(proxy, value, value);
 					dispatchChange(proxy, event);
 					dispatchDependency(proxy, ITERATE);
 					dispatchDependency(proxy, "size");
@@ -297,6 +293,7 @@ const wrapSet = <T>(target: Set<T>): Set<T> => {
 					const result = target.delete(value);
 
 					if (result) {
+						setChild(proxy, value, undefined);
 						dispatchChange(proxy, event);
 						dispatchDependency(proxy, ITERATE);
 						dispatchDependency(proxy, "size");
@@ -316,6 +313,7 @@ const wrapSet = <T>(target: Set<T>): Set<T> => {
 						return;
 
 					target.clear();
+					syncChildren(proxy, []);
 					dispatchChange(proxy, event);
 					dispatchDependency(proxy, ITERATE);
 					dispatchDependency(proxy, "size");
@@ -369,16 +367,18 @@ const wrapValue = <T>(value: T): T => {
 	PROXY_TO_RAW.set(proxy, value);
 	markObservableContainer(proxy);
 
+	if (proxy instanceof Map)
+		syncChildren(proxy, proxy.entries());
+	else if (proxy instanceof Set)
+		syncChildren(proxy, Array.from(proxy, value => [value, value] as const));
+	else
+		syncChildren(proxy, Reflect.ownKeys(proxy).map(key => [key, Reflect.get(proxy, key)] as const));
+
 	return proxy as T;
 };
 
 export function observable<T extends abstract new (...args: any[]) => any>(value: T, context: ClassDecoratorContext): T;
-
-export function observable<This, Value>(
-	value: ClassAccessorDecoratorTarget<This, Value>,
-	context: ClassAccessorDecoratorContext<This, Value>
-): ClassAccessorDecoratorResult<This, Value>;
-
+export function observable<This, Value>(value: ClassAccessorDecoratorTarget<This, Value>, context: ClassAccessorDecoratorContext<This, Value>): ClassAccessorDecoratorResult<This, Value>;
 export function observable(value: any, context: ClassDecoratorContext | ClassAccessorDecoratorContext): any {
 	if (context.kind === "class") {
 		markObservableClass(value);

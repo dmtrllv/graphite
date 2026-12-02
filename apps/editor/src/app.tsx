@@ -7,18 +7,16 @@ import { Workspace } from "./layout/workspace";
 import { Layout, WindowManager } from "./layout";
 import { Menubar, MenuItem, MenuSeparator } from "./menubar/menubar";
 import type { ProjectInfo } from "./project";
-import { ActionManager } from "./actions";
+import { ActionManager, OpenProjectSettingsAction } from "./actions";
 import { ProjectManager } from "./project-manager";
 import { Settings } from "./settings";
 import { useEvent } from "./ui/hooks";
 import { useObservable } from "@graphite/reactive";
 import { ShortcutHandler } from "./actions/shortcut";
 import { SaveProjectAction, SaveProjectAsAction, OpenProjectAction, OpenPreferencesAction, OpenSettingsAction, NewProjectAction } from "./actions";
-import { RecentProjectMenuItem } from "./menubar/recent-projects";
-import { sync } from "./storage";
+import { WithActiveProject, RecentProjectMenuItem } from "./menubar/items";
 
 import "./app.scss";
-import { ProjectSettingsWindow } from "./windows/settings";
 
 const AppContext = createContext<App | null>(null);
 
@@ -58,8 +56,8 @@ export class App {
 	private createMenubar() {
 		return new Menubar(this.actions, [
 			new MenuItem("File", [
-				new MenuItem("Save", SaveProjectAction),
-				new MenuItem("Save As", SaveProjectAsAction),
+				new WithActiveProject(this.projectManager, "Save", SaveProjectAction),
+				new WithActiveProject(this.projectManager, "Save as", SaveProjectAsAction),
 				MenuSeparator,
 				new MenuItem("Open", OpenProjectAction),
 				new RecentProjectMenuItem(this.projectManager),
@@ -67,7 +65,7 @@ export class App {
 				MenuSeparator,
 				new MenuItem("Preferences", OpenPreferencesAction),
 				new MenuItem("Settings", OpenSettingsAction),
-				new MenuItem("Project Settings", () => this.windowManager.open(ProjectSettingsWindow, {})),
+				new WithActiveProject(this.projectManager, "Project Settings", OpenProjectSettingsAction),
 			]),
 			new MenuItem("Edit", [
 				new MenuItem("Undo", () => this.actions.undo()),

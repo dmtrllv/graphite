@@ -1,7 +1,7 @@
 import { observable, subscribe } from "@graphite/reactive";
 import { assert, deserialize, serializable, serialize, toSnakeCase, type SerializedType } from "@graphite/utils";
 
-export { arrayOf } from "@graphite/utils"
+export { arrayOf } from "@graphite/utils";
 
 export class Storage<T extends {}> {
 	public readonly id: string;

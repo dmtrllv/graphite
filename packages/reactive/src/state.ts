@@ -118,17 +118,20 @@ const visitRoutes = (source: object, event: ObservableMutation, callback: (targe
 		if (callback(target, state, path) === false)
 			return false;
 
-		for (const link of state.parents) {
+		for (const link of [...state.parents]) {
 			if (ancestors.has(link.parent))
 				continue;
 
 			ancestors.add(link.parent);
 			path.push(link.segment);
 
-			if (visit(link.parent) === false)
-				return false;
+			const result = visit(link.parent);
 
 			path.pop();
+			ancestors.delete(link.parent);
+
+			if (!result)
+				return false;
 		}
 
 		return true;
@@ -140,7 +143,7 @@ const visitRoutes = (source: object, event: ObservableMutation, callback: (targe
 export const dispatchBeforeChange = (source: object, event: ObservableMutation): boolean => visitRoutes(source, event, (target, state, path) => {
 	let scopedEvent: ObservableEvent | undefined;
 
-	for (const registration of state.interceptors) {
+	for (const registration of [...state.interceptors]) {
 		if (target !== source && !registration.recursive)
 			continue;
 
@@ -154,6 +157,7 @@ export const dispatchBeforeChange = (source: object, event: ObservableMutation):
 		if (registration.callback(scopedEvent) === false)
 			return false;
 	}
+
 	return true;
 });
 
@@ -161,7 +165,7 @@ export const dispatchChange = (source: object, event: ObservableMutation): void 
 	const propertyListeners = getState(source).propertyListeners.get(event.key);
 
 	if (propertyListeners) {
-		for (const listener of propertyListeners)
+		for (const listener of [...propertyListeners])
 			listener();
 	}
 
@@ -170,7 +174,7 @@ export const dispatchChange = (source: object, event: ObservableMutation): void 
 
 		let scopedEvent: ObservableEvent | undefined;
 
-		for (const registration of state.subscribers) {
+		for (const registration of [...state.subscribers]) {
 			if (target !== source && !registration.recursive)
 				continue;
 
@@ -192,7 +196,7 @@ export const dispatchDependency = (target: object, key: unknown): void => {
 	if (!listeners)
 		return;
 
-	for (const listener of listeners)
+	for (const listener of [...listeners])
 		listener();
 };
 

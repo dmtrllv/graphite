@@ -86,6 +86,10 @@
 	.menu-item {
 		position: relative;
 
+		&.disabled {
+			opacity: 0.3;
+		}
+
 		&.selected > .menu-item-button,
 		&:hover > .menu-item-button {
 			background: var(--bg-2);

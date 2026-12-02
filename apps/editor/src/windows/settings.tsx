@@ -89,11 +89,11 @@ export class ProjectSettingsWindow extends Window<{}> {
 		useObservable(this.app.projectManager);
 
 		useEffect(() => {
-			if (this.app.projectManager.loadedProject === null)
+			if (this.app.projectManager.activeProject === null)
 				return this.close();
-		}, [this.app.projectManager.loadedProject]);
+		}, [this.app.projectManager.activeProject]);
 
-		const project = this.app.projectManager.loadedProject;
+		const project = this.app.projectManager.activeProject;
 
 		if (!project)
 			return null;
@@ -117,7 +117,6 @@ export const SubsystemSettings = ({ id, config }: { project: Project, config: Su
 	useObservable(config, { recursive: true });
 	const meta = Subsystem.getById(id)?.getMeta();
 	const configMeta = meta?.config.getMeta() || {};
-	console.log(configMeta);
 
 	return (
 		<div>

@@ -4,6 +4,7 @@ import { useObservable } from "@graphite/reactive";
 import { useEvent } from "../ui/hooks";
 import { getChildrenAtPath, getFirstItem, getLastItem } from "./utils";
 import { isActionType } from "../actions";
+import { cn } from "@graphite/utils";
 
 import "./menubar.scss";
 
@@ -265,12 +266,12 @@ const MenuItemView = <T extends any>({ index, item, parentPath, activePath, exec
 	const onClick = () => {
 		if (hasChildren)
 			setActivePath(path);
-		else
+		else if(!item.disabled)
 			execute(item);
 	};
 
 	return (
-		<div key={item.text} className={`menu-item${selected ? " selected" : ""}`}>
+		<div key={item.text} className={cn("menu-item", { selected, disabled: item.disabled })}>
 			<button className="menu-item-button" onPointerEnter={onPointerEnter} onClick={onClick}>
 				<span className="text">{item.text}</span>
 				<span className="shortcut">{item.shortcut}</span>

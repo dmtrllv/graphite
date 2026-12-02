@@ -36,21 +36,42 @@ export class MenuItem<T> {
 
 	@computed
 	public get shortcut(): Shortcut | undefined {
-		if(isActionType(this.action) && this.action.shortcut)
+		if (isActionType(this.action) && this.action.shortcut)
 			return this.action.shortcut;
 		return undefined;
 	}
 
-	public constructor(text: string, children?: MenuChildren<T>);
+	@observable
+	private accessor _disabled: boolean = false;
+
+	@computed
+	public get disabled() {
+		return this._disabled;
+	}
+
+	public set disabled(disabled: boolean) {
+		this._disabled = disabled;
+	}
+
+	public constructor(text: string, children?: MenuChildren<T>, disabled?: boolean);
 	public constructor(text: string, action?: ActionType<T> | MenuAction<T>, children?: MenuChildren<T>);
-	public constructor(text: string, actionOrChildren?: ActionType<T> | MenuAction<T> | MenuChildren<T>, children: MenuChildren<T> = []) {
+	public constructor(text: string, action?: ActionType<T> | MenuAction<T>, disabled?: boolean);
+	public constructor(text: string, actionOrChildren?: ActionType<T> | MenuAction<T> | MenuChildren<T>, childrenOrDisabled: boolean | MenuChildren<T> = []) {
 		this.text = text;
-		if(typeof actionOrChildren === "function") {
+		if (typeof actionOrChildren === "function") {
 			this.action = actionOrChildren;
-			this._children = children;
+			if(typeof childrenOrDisabled === "boolean") {
+				this._disabled = childrenOrDisabled;
+				this._children = [];
+			} else {
+				this._children = childrenOrDisabled;
+			}
 		} else {
 			this.action = undefined;
 			this._children = actionOrChildren || [];
+			if(typeof childrenOrDisabled === "boolean") {
+				this._disabled = childrenOrDisabled;
+			}
 		}
 	}
 }
