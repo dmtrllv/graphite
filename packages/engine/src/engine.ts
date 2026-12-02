@@ -38,7 +38,7 @@ export class Engine {
 		}
 	}
 
-	public register<T extends Subsystem<Config> = Subsystem<any>, Config extends SubsystemConfig = any>(subsystem: SubsystemType<T, Config>, config: SubsystemConfigProps<Config> = {}) {
+	public register<T extends Subsystem<Config> = Subsystem<any>, Config extends SubsystemConfig = any>(subsystem: SubsystemType<T, Config>, config: Config | SubsystemConfigProps<Config> = {}) {
 		assert(this.state.is("constructed"));
 		const meta = subsystem.getMeta();
 		meta.resources?.forEach(type => this.resources.register(type));

@@ -18,6 +18,7 @@ import { RecentProjectMenuItem } from "./menubar/recent-projects";
 import { sync } from "./storage";
 
 import "./app.scss";
+import { ProjectSettingsWindow } from "./windows/settings";
 
 const AppContext = createContext<App | null>(null);
 
@@ -65,7 +66,8 @@ export class App {
 				new MenuItem("New Project", NewProjectAction),
 				MenuSeparator,
 				new MenuItem("Preferences", OpenPreferencesAction),
-				new MenuItem("Settings", OpenSettingsAction)
+				new MenuItem("Settings", OpenSettingsAction),
+				new MenuItem("Project Settings", () => this.windowManager.open(ProjectSettingsWindow, {})),
 			]),
 			new MenuItem("Edit", [
 				new MenuItem("Undo", () => this.actions.undo()),

@@ -1,10 +1,14 @@
 import { mapChildren } from "@graphite/utils";
-import { observable } from "@graphite/reactive";
+import { observable, useObservable } from "@graphite/reactive";
 import { Window } from "../layout";
 import type { Settings } from "../settings";
-import { Toggle } from "../ui/inputs";
+import { NumberInput, Toggle } from "../ui/inputs";
+import { useEffect } from "react";
+import { Subsystem, type SubsystemConfig } from "@graphite/core";
 
 import "./styles/settings.scss";
+import type { Project } from "../project";
+import { TextInput } from "../ui/inputs/text";
 
 const Preferences = ({ }: { settings: Settings }) => {
 	return (
@@ -16,22 +20,13 @@ const Preferences = ({ }: { settings: Settings }) => {
 	);
 };
 
-const Graph = ({ }: { settings: Settings }) => {
-	
-
-	return (
-		<>
-			
-		</>
-	);
-};
 
 const Keyboard = ({ }: { settings: Settings }) => {
-	
+
 	return (
 		<>
 			<div className="input-field">
-				
+
 			</div>
 		</>
 	);
@@ -52,7 +47,6 @@ const App = ({ settings }: { settings: Settings }) => {
 
 const SETTINGS = {
 	Preferences,
-	Graph,
 	Keyboard,
 	App,
 } as const;
@@ -84,4 +78,61 @@ export class SettingsWindow extends Window<SettingsWindowProps> {
 			</div>
 		);
 	}
+}
+
+@observable
+export class ProjectSettingsWindow extends Window<{}> {
+	@observable
+	public override accessor title: string = "Project Settings";
+
+	protected override render({ }: {}) {
+		useObservable(this.app.projectManager);
+
+		useEffect(() => {
+			if (this.app.projectManager.loadedProject === null)
+				return this.close();
+		}, [this.app.projectManager.loadedProject]);
+
+		const project = this.app.projectManager.loadedProject;
+
+		if (!project)
+			return null;
+
+		return (
+			<div className="settings-view">
+				<div className="tabs">
+					<div className={`title active`} onClick={() => this.setProps({ tab: name })}>
+						Subsystems
+					</div>
+				</div>
+				<div className="tab">
+					{mapChildren(project.settings.subsystems, (config, id) => <SubsystemSettings project={project} id={id} config={config} />)}
+				</div>
+			</div>
+		);
+	}
+}
+
+export const SubsystemSettings = ({ id, config, project }: { project: Project, config: SubsystemConfig, id: string }) => {
+	useObservable(project, { recursive: true });
+	const meta = Subsystem.getById(id)?.getMeta();
+	console.log(meta?.config);
+	return (
+		<div>
+			<h3>{meta?.name}</h3>
+			{mapChildren(meta?.config || [], (t, key) => {
+				const val = config[key];
+				console.log(val, t, key)
+				switch (typeof val) {
+					case "string":
+						return <TextInput value={val} label={key} onChange={v => config[key] = v as any} />;
+					case "number":
+						return <NumberInput value={val} label={key} onChange={v => config[key] = v as any} />;
+					case "boolean":
+						return <Toggle value={val} label={key} onChange={v => config[key] = v as any} />;
+				}
+				return null;
+			})}
+		</div>
+	);
 }

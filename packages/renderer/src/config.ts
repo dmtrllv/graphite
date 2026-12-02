@@ -5,5 +5,5 @@ export class RendererConfig extends SubsystemConfig {
 	@config(Boolean, {
 		label: "vsync"
 	})
-	public vsync: boolean = false;
+	public accessor vsync: boolean = false;
 }

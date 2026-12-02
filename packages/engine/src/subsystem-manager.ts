@@ -21,9 +21,9 @@ export class SubsystemManager {
 			throw new Error(undefined, { cause: errors });
 	}
 
-	public register<T extends Subsystem<Config> = Subsystem<any>, Config extends SubsystemConfig = any>(subsystem: SubsystemType<T, Config>, config: SubsystemConfigProps<Config> = {}) {
+	public register<T extends Subsystem<Config> = Subsystem<any>, Config extends SubsystemConfig = any>(subsystem: SubsystemType<T, Config>, config: Config | SubsystemConfigProps<Config> = {}) {
 		assert(!this.subsystems.has(subsystem));
-		this.subsystems.set(subsystem, new subsystem(subsystem.getMeta().config.create(config)));
+		this.subsystems.set(subsystem, new subsystem(config instanceof SubsystemConfig ? config : subsystem.getMeta().config.create(config)));
 	}
 
 	public get<T extends Subsystem>(type: SubsystemType): T {

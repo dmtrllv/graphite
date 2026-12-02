@@ -1,22 +1,19 @@
 import type { UUID } from "@graphite/utils";
-import { arrayOf, DateTime, serializable } from "@graphite/utils";
+import { assert, DateTime, serializable } from "@graphite/utils";
 import { observable } from "@graphite/reactive";
 import { sync } from "./storage";
 import { Engine } from "@graphite/engine";
-import { Renderer } from "@graphite/renderer";
+import { Subsystem, SubsystemConfig } from "@graphite/core";
+import { Renderer, RendererConfig } from "@graphite/renderer";
 
 @observable
 @serializable
 export class ProjectSettings {
 	@observable
-	@serializable(String)
-	public accessor test: string = "test";
-
-	@observable
-	@serializable(arrayOf(String))
-	public accessor subsystems: string[] = [
-		Renderer.getMeta().id
-	];
+	@serializable(Object)
+	public accessor subsystems: Record<string, SubsystemConfig> = {
+		[Renderer.getMeta().id]: RendererConfig.create()
+	};
 }
 
 @observable
@@ -30,21 +27,23 @@ export class Project {
 	public constructor(info: ProjectInfo) {
 		this.info = info;
 		this.engine = new Engine();
+		for (const id in this.settings.subsystems) {
+			const Type = assert.notNull(Subsystem.getById(id));
+			const config = this.settings.subsystems[id]!;
+			this.engine.register(Type, config);
+		}
+		console.log(this.settings.subsystems);
 	}
 
 	public initialize() {
-		console.log(this.settings.subsystems);
+		this.engine.initialize();
+		console.log(this.engine);
 	}
 }
 
 @observable
 @serializable
 export class ProjectInfo {
-	public static create(name: string) {
-		const now = new DateTime();
-		return new ProjectInfo(crypto.randomUUID(), name, now, now);
-	}
-
 	@serializable(String)
 	public readonly id: UUID;
 
@@ -59,7 +58,7 @@ export class ProjectInfo {
 	@serializable(DateTime)
 	public accessor saved: DateTime;
 
-	public constructor(id: UUID, name: string, created: DateTime, saved: DateTime) {
+	public constructor(name: string = "", id: UUID = crypto.randomUUID(), created: DateTime = new DateTime(), saved: DateTime = created) {
 		this.id = id;
 		this.name = name;
 		this.created = created;

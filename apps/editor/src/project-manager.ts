@@ -71,8 +71,6 @@ export class ProjectManager {
 
 		project.initialize();
 
-		project.settings.subsystems = [...project.settings.subsystems, "test"];
-
 		return project;
 	}
 
@@ -80,7 +78,7 @@ export class ProjectManager {
 		if (this._savedProjects.find(p => p.name === name))
 			return false;
 
-		const info = ProjectInfo.create(name);
+		const info = new ProjectInfo(name);
 		this._savedProjects = [info, ...this._savedProjects];
 
 		if (load)

@@ -1,4 +1,5 @@
-import { assert, serializable, type SerializableType } from "@graphite/utils";
+import { observable } from "@graphite/reactive";
+import { assert, serializable, type SerializedType } from "@graphite/utils";
 
 const META = Symbol();
 
@@ -6,11 +7,11 @@ export class SubsystemConfig {
 	declare private static readonly [META]?: Record<string, ConfigOption<any, any>>;
 
 	public static readonly register = <T extends SubsystemConfig>(_options: ConfigInfo = {}) => (target: SubsystemConfigType<T>, ctx: ClassDecoratorContext) => {
-		serializable(target, ctx as any);
 		(target as any)[META] = ctx.metadata[META];
+		return observable(serializable(target, ctx as any), ctx);
 	}
 
-	public static readonly config = <Class, T extends SubsystemConfigValue>(type: SerializableType<T>, options: Omit<ConfigOptions<T>, "type">) => (target: any, ctx: ClassFieldDecoratorContext<Class, T> | ClassAccessorDecoratorContext<Class, T>) => {
+	public static readonly config = <Class, T extends SubsystemConfigValue>(type: SerializedType<T>, options: Omit<ConfigOptions<T>, "type">) => (target: any, ctx: ClassAccessorDecoratorContext<Class, T>) => {
 		const metadata = ctx.metadata as any;
 		if (!metadata[META])
 			metadata[META] = {};
@@ -19,7 +20,8 @@ export class SubsystemConfig {
 			type,
 			...options
 		}
-		serializable(type)(target, ctx as any);
+		serializable(type)(target, ctx);
+		return observable(target, ctx) as any;
 	}
 
 	public static create<T extends SubsystemConfig>(this: SubsystemConfigType<T>, config: Partial<Omit<T, "getMeta">> = {}): T {

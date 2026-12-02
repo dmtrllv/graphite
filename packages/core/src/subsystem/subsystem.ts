@@ -11,6 +11,10 @@ export abstract class Subsystem<T extends SubsystemConfig = SubsystemConfig> imp
 		assert(!REGISTRY.has(type), `Subsystem ${options.name} is already registered!`);
 		REGISTRY.set(type, options);
 	};
+	
+	public static getById(id: string): SubsystemType<any, any> | undefined {
+		return REGISTRY.entries().find(([_, meta]) => meta.id === id)?.[0];
+	}
 
 	public static getAll(): Set<SubsystemType<any, any>> {
 		return new Set(REGISTRY.keys());

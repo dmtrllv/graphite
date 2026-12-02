@@ -1,127 +1,125 @@
+import { assert } from "./assert";
+
+const ARRAY_TYPE = Symbol();
 const SCHEMA = Symbol();
-const SERIALIZER = Symbol();
-const DESERIALIZER = Symbol();
+const DESERIALIZE_STACK: { type: any; data: any }[] = [];
 
-type Schema = Record<string | symbol, SerializableType<any>>;
-
-const getSchema = (ctx: ClassDecoratorContext | ClassFieldDecoratorContext | ClassAccessorDecoratorContext) => {
+const getSchema = (ctx: PropertyDecoratorContext<any, any> | ClassDecoratorContext): Schema => {
 	if (!ctx.metadata[SCHEMA])
 		ctx.metadata[SCHEMA] = {};
 	return ctx.metadata[SCHEMA] as Schema;
 };
 
-const createDeserializer = <T extends new (...args: any) => any>(type: T, schema: Schema): Deserializer<T> => (data) => {
-	const deserialized: any = { ...data };
-
-	for (const k of Reflect.ownKeys(schema))
-		deserialized[k] = deserialize(schema[k]!, data[k]);
-
-	return Object.assign(new type(), deserialized);
-};
-
-const serializeObj = (obj: any, schema: Schema) => {
-	const data: any = {};
-	for (const k of Reflect.ownKeys(schema))
-		data[k] = obj[k];
-	return data;
-};
-
-export const serialize = <T extends object>(obj: T) => {
-	const object = obj as any;
-	return object.constructor[SERIALIZER]?.(obj) ?? object?.toJSON();
-};
-
-export function serializable<T extends new (...args: any) => any>(target: T, ctx: ClassDecoratorContext<T>): any;
-export function serializable<Class, T>(type: SerializableType<T>): (target: any, ctx: ClassFieldDecoratorContext<Class, T> | ClassAccessorDecoratorContext<Class, T>) => any;
-export function serializable<T extends new (...args: any) => any>(deserializer: Deserializer<T>): (target: T, ctx: ClassDecoratorContext<T>) => any;
-export function serializable(deserializer: any, ctx?: any): any {
-	if (!ctx) {
-		return (target: any, ctx: ClassDecoratorContext | ClassFieldDecoratorContext | ClassAccessorDecoratorContext) => {
-			if (ctx.kind === "class") {
-				target[DESERIALIZER] = deserializer;
-				target[SERIALIZER] = (obj: any) => serializeObj(obj, getSchema(ctx));
-				ctx.addInitializer(function (this: any) {
-					Object.assign(this.prototype, { toJSON: function (this: any) { return serializeObj(this, getSchema(ctx)); } })
-				});
-				return target;
-			} else {
-				getSchema(ctx)[ctx.name!] = deserializer;
-			}
-		}
-	} else {
-		if (ctx.kind === "class") {
-			const schema = getSchema(ctx);
-			deserializer[DESERIALIZER] = createDeserializer(deserializer, schema);
-			deserializer[SERIALIZER] = (obj: any) => serializeObj(obj, getSchema(ctx));
-			ctx.addInitializer(function (this: any) {
-				Object.assign(this.prototype, { toJSON: function (this: any) { return serializeObj(this, schema); } })
-			});
-			return deserializer;
-		} else {
-			getSchema(ctx)[ctx.name!] = deserializer;
-		}
+export const serializable = ((target: any, ctx?: ClassDecoratorContext) => {
+	if (ctx) {
+		assert(ctx.kind === "class");
+		target[SCHEMA] = ctx.metadata[SCHEMA] || {};
+		return target;
 	}
-}
 
-export const deserialize = <T, Args extends any[]>(type: SerializableType<T>, data: SerializedData<T>, ...args: Args): T => {
-	if (ARRAY_TYPE in type)
-		return (data as any).map((item: any) => deserialize(type[ARRAY_TYPE], item));
+	return (t: any, ctx: PropertyDecoratorContext<any, any>) => {
+		getSchema(ctx)[ctx.name] = target;
+		ctx.addInitializer(function (this) {
+			const entry = DESERIALIZE_STACK.at(-1);
+			if (!entry || !Object.hasOwn(entry.data, ctx.name))
+				return;
 
-	if (DESERIALIZER in type)
-		return (type[DESERIALIZER] as any)(data, ...args);
+			const value = entry.data[ctx.name];
+			delete entry.data[ctx.name];
+			this[ctx.name] = deserialize(target, value);
+		});
+		return t;
+	}
+}) as SerializableDecorator;
+
+export const serialize = (object: any): any => {
+	if (Array.isArray(object))
+		return object.map(item => serialize(item));
+
+	switch (typeof object) {
+		case "string":
+		case "number":
+		case "bigint":
+		case "boolean":
+		case "symbol":
+		case "undefined":
+			return object;
+		case "function":
+			return undefined;
+		case "object":
+			if (object === null)
+				return null;
+
+			const serialized: any = {};
+			const keys = Reflect.ownKeys(SCHEMA in object.constructor ? object.constructor[SCHEMA] : object);
+			keys.forEach(k => {
+				serialized[k] = serialize(object[k]);
+			});
+			return serialized;
+	}
+};
+
+const isArrayType = (object: object): object is ArrayType<any> => ARRAY_TYPE in object;
+
+export function deserialize<T extends ArrayType<U>, U>(type: T, data: object): DeserializedType<T>;
+export function deserialize<T extends new () => any>(type: T, data: object): DeserializedType<T>;
+export function deserialize(type: any, data: any) {
+	if (isArrayType(type)) {
+		if (!Array.isArray(data))
+			throw new Error(`Expected an array!`);
+		return data.map(r => deserialize(type[ARRAY_TYPE], r));
+	}
 
 	switch (type) {
+		case Boolean:
 		case String:
 		case Number:
-		case Boolean:
-			return data as any;
+			return data;
+		case BigInt:
+			return BigInt(data as any);
 	}
 
-	return Object.assign(new (type as any)(...args), data);
+	const schema = type[SCHEMA];
+	if (!schema)
+		return data;
+
+	DESERIALIZE_STACK.push({ type, data });
+	try {
+		return new type();
+	} finally {
+		DESERIALIZE_STACK.pop();
+	}
 };
 
-export type Deserializer<T extends new (...args: any) => any, Args extends any[] = []> = (data: SerializedData<InstanceType<T>>, ...args: Args) => any;
-
-type ToJSONObj<T> = {
-	toJSON(): T;
-}
-
-type FunctionKeys<T> = {
-	[K in keyof T]: T[K] extends ((...args: any) => any) | (new (...args: any) => any) ? K : never;
-}[keyof T];
-
-export type SerializedData<T> =
-	T extends number ? number :
-	T extends string ? string :
-	T extends boolean ? T :
-	T extends Array<infer U> | ReadonlyArray<infer U> ? SerializedData<U>[] :
-	T extends ToJSONObj<infer U> ? SerializedData<U> : {
-		[K in Exclude<keyof T, FunctionKeys<T>>]: SerializedData<T[K]>;
-	};
-
-const ARRAY_TYPE = Symbol();
+export const arrayOf = <T extends SerializedType<any>>(type: T): ArrayType<T> => ({ [ARRAY_TYPE]: type });
 
 export type ArrayType<T> = {
-	readonly [ARRAY_TYPE]: SerializableType<SerializedData<T>>;
+	readonly [ARRAY_TYPE]: T;
 }
 
-type Normalize<T> =
-	T extends StringConstructor ? string :
-	T extends BooleanConstructor ? boolean :
-	T extends NumberConstructor ? number :
-	T extends new (...args: any[]) => infer R ? R :
-	T extends ArrayType<infer U> ? Array<U> :
-	never;
-
-export const arrayOf = <T>(type: T): ArrayType<Normalize<T>> => ({
-	[ARRAY_TYPE]: type as any
-});
-
-
-export type SerializableType<T> =
-	T extends number ? NumberConstructor :
+export type SerializedType<T> =
 	T extends string ? StringConstructor :
+	T extends number ? NumberConstructor :
 	T extends boolean ? BooleanConstructor :
-	T extends Array<infer U> | ReadonlyArray<infer U> ? ArrayType<U> :
-	T extends {} ? (new (...args: any[]) => T) | (T extends String ? StringConstructor : T extends Number ? NumberConstructor : T extends Boolean ? BooleanConstructor : never) :
+	T extends bigint ? BigIntConstructor :
+	T extends Array<infer U> | ReadonlyArray<infer U> ? ArrayType<SerializedType<U>> :
+	T extends object ? (new () => T) :
 	never;
+
+type DeserializedType<T> =
+	T extends string | StringConstructor ? string :
+	T extends number | NumberConstructor ? number :
+	T extends boolean | BooleanConstructor ? boolean :
+	T extends bigint | BigIntConstructor ? bigint :
+	T extends ArrayType<infer U> ? Array<DeserializedType<U>> :
+	T extends (new () => infer U) ? U :
+	never;
+
+type PropertyDecoratorContext<Class, Target> = ClassFieldDecoratorContext<Class, Target> | ClassAccessorDecoratorContext<Class, Target>;
+
+interface SerializableDecorator {
+	<Class extends abstract new () => any>(target: Class, ctx: ClassDecoratorContext<Class>): any;
+	<Class, Target>(type: SerializedType<Target>): (target: any, ctx: PropertyDecoratorContext<Class, Target>) => any;
+}
+
+type Schema = Record<string | symbol, SerializedType<any>>;
