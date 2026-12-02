@@ -1,6 +1,7 @@
 
 import type { ResourceManager, ResourceManagerType, ResourceManagerMap } from "@graphite/core";
 import { assert, capitalize } from "@graphite/utils";
+import { Engine } from "./engine";
 
 export class ResourceManagers implements ResourceManagerMap {
 	private readonly resourceManagers = new Map<ResourceManagerType<any>, ResourceManager>();
@@ -10,7 +11,7 @@ export class ResourceManagers implements ResourceManagerMap {
 		await Promise.all(this.resourceManagers.values().map(async (s) => {
 			try {
 				const k = key === "initialize" ? "initialing" : (key + "ing");
-				console.log(`${capitalize(k)} resource manager ${s.constructor.name}`);
+				Engine.LOG_ENABLED && console.log(`${capitalize(k)} resource manager ${s.constructor.name}`);
 				return await (s as any)[key](...args);
 			} catch (e) {
 				errors.push(e);
@@ -23,7 +24,7 @@ export class ResourceManagers implements ResourceManagerMap {
 
 	public register(type: ResourceManagerType<any>): void {
 		if (!this.resourceManagers.has(type)) {
-			console.log(`Registered resource manager ${type.name}`);
+			Engine.LOG_ENABLED && console.log(`Registered resource manager ${type.name}`);
 			this.resourceManagers.set(type, new type());
 		}
 	}

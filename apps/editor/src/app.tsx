@@ -15,6 +15,7 @@ import { useObservable } from "@graphite/reactive";
 import { ShortcutHandler } from "./actions/shortcut";
 import { SaveProjectAction, SaveProjectAsAction, OpenProjectAction, OpenPreferencesAction, OpenSettingsAction, NewProjectAction } from "./actions";
 import { RecentProjectMenuItem } from "./menubar/recent-projects";
+import { sync } from "./storage";
 
 import "./app.scss";
 

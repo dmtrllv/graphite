@@ -1,5 +1,6 @@
 import { Subsystem, SubsystemConfig, SubsystemContext, type ISubsystem, type SubsystemConfigProps, type SubsystemType } from "@graphite/core";
 import { assert, capitalize } from "@graphite/utils";
+import { Engine } from "./engine";
 
 export class SubsystemManager {
 	private readonly subsystems = new Map<SubsystemType, Subsystem<any>>();
@@ -9,7 +10,7 @@ export class SubsystemManager {
 		await Promise.all(this.subsystems.values().map(async (s) => {
 			try {
 				const k = key === "initialize" ? "initialing" : (key + "ing");
-				console.log(`${capitalize(k)} subsystem ${s.type.getMeta().name}`);
+				Engine.LOG_ENABLED && console.log(`${capitalize(k)} subsystem ${s.type.getMeta().name}`);
 				return await (s as any)[key](...args);
 			} catch (e) {
 				errors.push(e);

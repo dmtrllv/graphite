@@ -6,6 +6,8 @@ import { assert } from "@graphite/utils";
 import { ResourceManagers } from "./resource-managers";
 
 export class Engine {
+	public static readonly LOG_ENABLED: boolean = false;
+
 	private readonly state = new EngineState("constructed");
 
 	private readonly resources = new ResourceManagers();
@@ -19,7 +21,9 @@ export class Engine {
 		return [];
 	}
 
-	public constructor() { }
+	public constructor() {
+		
+	}
 
 	private readonly transition = async <T>(start: EngineStateType, end: EngineStateType, callback: () => any): Promise<T> => {
 		try {
@@ -38,7 +42,7 @@ export class Engine {
 		assert(this.state.is("constructed"));
 		const meta = subsystem.getMeta();
 		meta.resources?.forEach(type => this.resources.register(type));
-		console.log(`Registered subsysten ${meta.name}`);
+		Engine.LOG_ENABLED && console.log(`Registered subsysten ${meta.name}`);
 		this.subsystems.register(subsystem, config);
 	}
 

@@ -1,25 +1,39 @@
 import type { UUID } from "@graphite/utils";
-import { DateTime, serializable } from "@graphite/utils";
+import { arrayOf, DateTime, serializable } from "@graphite/utils";
 import { observable } from "@graphite/reactive";
-import { storage, synced } from "./storage";
+import { sync } from "./storage";
+import { Engine } from "@graphite/engine";
+import { Renderer } from "@graphite/renderer";
 
+@observable
 @serializable
 export class ProjectSettings {
+	@observable
+	@serializable(String)
+	public accessor test: string = "test";
 
+	@observable
+	@serializable(arrayOf(String))
+	public accessor subsystems: string[] = [
+		Renderer.getMeta().id
+	];
 }
 
 @observable
-@storage(project => project.info.name)
 export class Project {
 	public readonly info: ProjectInfo;
-	//public readonly graphs: Graphite;
-	
-	@synced(ProjectSettings)
-	public accessor settings: ProjectSettings;
+	public readonly engine: Engine;
 
-	public constructor(info: ProjectInfo, graphs: any, settings: ProjectSettings = new ProjectSettings()) {
+	@sync(ProjectSettings, project => `projects.${project.info.name}.settings`)
+	public accessor settings: ProjectSettings = new ProjectSettings();
+
+	public constructor(info: ProjectInfo) {
 		this.info = info;
-		this.settings = settings;
+		this.engine = new Engine();
+	}
+
+	public initialize() {
+		console.log(this.settings.subsystems);
 	}
 }
 

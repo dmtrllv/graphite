@@ -1,10 +1,14 @@
-import { storage, synced } from "./storage";
+import { serializable } from "@graphite/utils";
+import { sync } from "./storage";
+import { observable } from "@graphite/reactive";
 
-@storage("app.settings")
+@sync("app.settings")
 export class Settings {
-	@synced(Boolean)
+	@observable
+	@serializable(Boolean)
 	public accessor openLastProject: boolean = false;
 
-	@synced(Boolean)
+	@observable
+	@serializable(Boolean)
 	public accessor autoHideMenu: boolean = false;
 }

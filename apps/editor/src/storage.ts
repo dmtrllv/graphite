@@ -1,5 +1,5 @@
-import { observable } from "@graphite/reactive"
-import { assert, deserialize, serializable, type Deserializer, type SerializableType } from "@graphite/utils";
+import { observable, subscribe } from "@graphite/reactive"
+import { assert, deserialize, serializable, serialize, toSnakeCase, type SerializableType } from "@graphite/utils";
 
 export { arrayOf } from "@graphite/utils"
 
@@ -116,70 +116,145 @@ export class Storage<T extends {}> {
 	}
 }
 
-const STORAGE_ID = Symbol("STORAGE_ID");
+//const STORAGE_ID = Symbol("STORAGE_ID");
 
-type Instance<T> = T extends new (...args: any[]) => infer R ? R : never;
-// TODO: fix deserializer
-export function storage<T extends Function>(value: T, ctx: ClassDecoratorContext): void;
-export function storage<T extends new (...args: any) => any>(id: string | ((item: Instance<T>) => string), deserializer?: Deserializer<T>): (value: T, ctx: ClassDecoratorContext) => void;
-export function storage<T>(id: any, ctx?: any): any {
-	if (ctx) {
-		ctx!.metadata[STORAGE_ID] = () => (id as Function).name.toLowerCase();
-		return observable(id! as any, ctx!);
+//type Instance<T> = T extends new (...args: any[]) => infer R ? R : never;
+
+//export const storage = <T extends new (...args: any) => any>(id: string | ((item: Instance<T>) => string)) => (target: T, ctx: ClassDecoratorContext) => {
+//	ctx.metadata[STORAGE_ID] = id;
+//	return observable(target, ctx);
+//}
+
+//const DEFAULT_VALUES = Symbol();
+//const INIT_KEYS = Symbol();
+
+//const getDefaultValues = (obj: any) => {
+//	if (!obj.constructor[DEFAULT_VALUES])
+//		obj.constructor[DEFAULT_VALUES] = {};
+//	return obj.constructor[DEFAULT_VALUES];
+//}
+
+//export const synced = <Class, T>(type: SerializableType<T>, id?: string | ((target: Class) => string)) => (target: any, ctx: ClassAccessorDecoratorContext<Class, T>) => {
+//	serializable(type)(target, ctx);
+
+//	const fieldId = id || ctx.name.toString();
+
+//	const resolveId = (target: Class) => {
+//		const storageIdFn = ctx.metadata[STORAGE_ID] as any;
+//		let storageId = toSnakeCase((target as any).constructor.name as string);
+//		if (typeof storageIdFn === "string") {
+//			storageId = storageIdFn;
+//		} else if (typeof storageIdFn === "function") {
+//			storageId = storageIdFn(target);
+//		}
+//		const key = typeof fieldId === "function" ? fieldId(target) : fieldId;
+//		console.log("resolved id", storageId, key);
+//		return `${storageId}.${key}`;
+//	};
+
+//	const accessor = observable(target, ctx) as any;
+
+//	return {
+//		get(this) {
+//			if (!(INIT_KEYS in this))
+//				this[INIT_KEYS] = new Set();
+
+//			if (!this[INIT_KEYS].has(ctx.name)) {
+//				this[INIT_KEYS].add(ctx.name);
+//				const defaultValues = getDefaultValues(this);
+//				if (ctx.name in this && !(ctx.name in defaultValues))
+//					defaultValues[ctx.name] = this[ctx.name];
+
+//				const item = localStorage.getItem(resolveId(this));
+
+//				if (item)
+//					this[ctx.name] = deserialize(type, JSON.parse(item));
+//			}
+//			return accessor.get.call(this);
+//		},
+//		set(this: any, next: unknown) {
+//			localStorage.setItem(resolveId(this), JSON.stringify(next));
+//			accessor.set.call(this, next);
+//		}
+//	} as any;
+//};
+
+//export const resetStorage = (obj: object) => {
+//	if (DEFAULT_VALUES in obj.constructor)
+//		Object.assign(obj, getDefaultValues(obj));
+//}
+
+const SYNCED_STATUS = Symbol();
+const ID_MAP = Symbol();
+
+export const sync: SyncDecorator = <Target>(idOrType: string | IdResolver<Target> | SerializableType<Target>, propId?: string | IdResolver<Target>) => (target: any, ctx: DecoratorContext) => {
+	if (ctx.kind === "class") {
+		const id = (idOrType ? typeof idOrType === "string" ? () => idOrType : idOrType : () => toSnakeCase(target.name)) as IdResolver<any>;
+		
+		const Class = class extends observable(serializable(target, ctx), ctx) {
+			constructor(...args: any[]) {
+				super(...args);
+				const storageId = id(this);
+				const json = localStorage.getItem(storageId);
+
+				if (json !== null) {
+					const obj = deserialize(Class, JSON.parse(json)) as any;
+					subscribe(obj, { recursive: true }, () => {
+						const json = serialize(obj);
+						localStorage.setItem(storageId, JSON.stringify(json));
+					});
+					return obj;
+				} else {
+					subscribe(this, { recursive: true }, () => {
+						localStorage.setItem(storageId, JSON.stringify(this));
+					});
+				}
+			}
+		};
+		return observable(Class, ctx);
 	}
 
-	return (value: T, ctx: ClassDecoratorContext) => {
-		if (typeof id === "string")
-			ctx.metadata[STORAGE_ID] = () => id;
-		else
-			ctx.metadata[STORAGE_ID] = (value: Instance<T>) => (id as Function)(value);
-		return observable(value as any, ctx);
-	};
-}
-
-const DEFAULT_VALUES = Symbol();
-
-const getDefaultValues = (obj: any) => {
-	if (!obj.constructor[DEFAULT_VALUES])
-		obj.constructor[DEFAULT_VALUES] = {};
-	return obj.constructor[DEFAULT_VALUES];
-}
-
-export const synced = <Class, T>(type: SerializableType<T>, id?: string | ((target: T) => string)) => (target: any, ctx: ClassAccessorDecoratorContext<Class, T>) => {
-	serializable(type)(target, ctx);
-
-	const fieldId = id || ctx.name.toString();
-
-	const resolveId = (target: T) => {
-		const storageId = ctx.metadata[STORAGE_ID] || (target as any).constructor.name.toLowerCase();
-		const key = typeof fieldId === "function" ? fieldId(target) : fieldId;
-		return `${storageId}.${key}`;
-	};
-
-	const accessor = observable(target, ctx) as any;
-
 	ctx.addInitializer(function (this: any) {
-		const defaultValues = getDefaultValues(this);
+		if (!(SYNCED_STATUS in this))
+			this[SYNCED_STATUS] = {};
 
-		if (ctx.name in this)
-			defaultValues[ctx.name] = this[ctx.name];
+		if (!(ID_MAP in this))
+			this[ID_MAP] = {};
 
-		const item = localStorage.getItem(resolveId(this));
-
-		if (item)
-			this[ctx.name] = deserialize(type, JSON.parse(item));
+		this[ID_MAP][ctx.name] = propId ? typeof propId === "string" ? () => propId : propId : () => ctx.name;
 	});
 
+
+	const wrapped = observable(target, ctx as any);
+
 	return {
-		...accessor,
-		set(this: any, next: unknown) {
-			localStorage.setItem(resolveId(this), JSON.stringify(next));
-			accessor.set.call(this, next);
+		get(this: any) {
+			const id = this[ID_MAP][ctx.name](this);
+			if (!(ctx.name in this[SYNCED_STATUS])) {
+				this[SYNCED_STATUS][ctx.name] = true;
+
+				const json = localStorage.getItem(id);
+
+				if (json !== null)
+					wrapped.set.call(this, deserialize(idOrType as any, JSON.parse(json)));
+
+				subscribe(this, { recursive: true }, (e) => {
+					if (e.key.split(".")[0]! === ctx.name) {
+						localStorage.setItem(id, JSON.stringify(this[ctx.name]));
+					}
+				});
+			}
+			return wrapped.get.call(this);
+		},
+		set(this: any, next: any) {
+			wrapped.set.call(this, next);
 		}
-	};
+	}
 };
 
-export const resetStorage = (obj: object) => {
-	if (DEFAULT_VALUES in obj.constructor)
-		Object.assign(obj, getDefaultValues(obj));
+export type IdResolver<T> = (item: T) => string;
+
+interface SyncDecorator {
+	<Target>(id: string | IdResolver<Target>): (target: Target, ctx: ClassDecoratorContext) => any;
+	<Class, Target>(type: SerializableType<Target>, id?: string | IdResolver<Class>): (target: ClassAccessorDecoratorTarget<Class, Target>, ctx: ClassAccessorDecoratorContext) => any;
 }
