@@ -14,20 +14,33 @@ export const serializable = ((target: any, ctx?: ClassDecoratorContext) => {
 	if (ctx) {
 		assert(ctx.kind === "class");
 		target[SCHEMA] = ctx.metadata[SCHEMA] || {};
+		//return class extends target {
+		//	public constructor(...args: any[]) {
+		//		super(...args);
+		//		const entry = DESERIALIZE_STACK.at(-1);
+		//		if (!entry)
+		//			return;
+		//		for (const name in entry.data) {
+		//			const value = entry.data[name];
+		//			delete entry.data[name];
+		//			this[name] = deserialize(target, value);
+		//		}
+		//	}
+		//};
 		return target;
 	}
 
 	return (t: any, ctx: PropertyDecoratorContext<any, any>) => {
 		getSchema(ctx)[ctx.name] = target;
-		ctx.addInitializer(function (this) {
-			const entry = DESERIALIZE_STACK.at(-1);
-			if (!entry || !Object.hasOwn(entry.data, ctx.name))
-				return;
+		//ctx.addInitializer(function (this) {
+		//	const entry = DESERIALIZE_STACK.at(-1);
+		//	if (!entry || !Object.hasOwn(entry.data, ctx.name))
+		//		return;
 
-			const value = entry.data[ctx.name];
-			delete entry.data[ctx.name];
-			this[ctx.name] = deserialize(target, value);
-		});
+		//	const value = entry.data[ctx.name];
+		//	delete entry.data[ctx.name];
+		//	this[ctx.name] = deserialize(target, value);
+		//});
 		return t;
 	}
 }) as SerializableDecorator;
@@ -62,8 +75,8 @@ export const serialize = (object: any): any => {
 const isArrayType = (object: object): object is ArrayType<any> => ARRAY_TYPE in object;
 
 export function deserialize<T extends ArrayType<U>, U>(type: T, data: object): DeserializedType<T>;
-export function deserialize<T extends new () => any>(type: T, data: object): DeserializedType<T>;
-export function deserialize(type: any, data: any) {
+export function deserialize<T extends new (...args: Args) => any, Args extends any[]>(type: T, data: object, ...args: Args): DeserializedType<T>;
+export function deserialize(type: any, data: any, ...args: any[]) {
 	if (isArrayType(type)) {
 		if (!Array.isArray(data))
 			throw new Error(`Expected an array!`);
@@ -83,12 +96,12 @@ export function deserialize(type: any, data: any) {
 	if (!schema)
 		return data;
 
-	DESERIALIZE_STACK.push({ type, data });
-	try {
-		return new type();
-	} finally {
-		DESERIALIZE_STACK.pop();
-	}
+	const deserialized = {} as any;
+	const instance = new type(...args);
+	for(const k in schema)
+		instance[k] = deserialize(schema[k], data[k]);
+	console.log(instance);
+	return Object.assign(new type(), deserialized);
 };
 
 export const arrayOf = <T extends SerializedType<any>>(type: T): ArrayType<T> => ({ [ARRAY_TYPE]: type });

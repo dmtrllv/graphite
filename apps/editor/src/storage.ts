@@ -123,8 +123,8 @@ export const sync: SyncDecorator = <Target>(idOrType: string | IdResolver<Target
 	if (ctx.kind === "class") {
 		const id = (idOrType ? typeof idOrType === "string" ? () => idOrType : idOrType : () => toSnakeCase(target.name)) as IdResolver<any>;
 		let restoring = false;
-
-		const Class = class extends observable(serializable(target, ctx), ctx) {
+		target = serializable(target, ctx) as any;
+		const Class = class extends target {
 			constructor(...args: any[]) {
 				super(...args);
 				if (restoring)
@@ -170,22 +170,32 @@ export const sync: SyncDecorator = <Target>(idOrType: string | IdResolver<Target
 
 	return {
 		get(this: any) {
-			const id = this[ID_MAP][ctx.name](this);
 			if (!(ctx.name in this[SYNCED_STATUS])) {
-				this[SYNCED_STATUS][ctx.name] = true;
+				const id = this[ID_MAP][ctx.name](this);
+
+				console.log("sync resolver", {
+					name: this.info?.name,
+					info: this.info,
+					id
+				});
+
 				const json = localStorage.getItem(id);
+
 				if (json !== null) {
 					const data = deserialize(idOrType as any, JSON.parse(json));
 					wrapped.set.call(this, data);
+				} else {
+					localStorage.setItem(id, JSON.stringify(serialize(wrapped.get.call(this))));
 				}
-				else
-					localStorage.setItem(id, JSON.stringify(serialize(this[ctx.name])));
+
+				this[SYNCED_STATUS][ctx.name] = id;
+
 				subscribe(this, { recursive: true }, (e) => {
-					if (e.key.split(".")[0]! === ctx.name) {
-						localStorage.setItem(id, JSON.stringify(serialize(this[ctx.name])));
-					}
+					if (e.paths.some(path => path.split(".")[0] === String(ctx.name)))
+						localStorage.setItem(id, JSON.stringify(serialize(wrapped.get.call(this))));
 				});
 			}
+
 			return wrapped.get.call(this);
 		},
 		set(this: any, next: any) {

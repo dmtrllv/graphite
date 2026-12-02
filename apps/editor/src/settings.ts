@@ -3,6 +3,7 @@ import { sync } from "./storage";
 import { observable } from "@graphite/reactive";
 
 @sync("app.settings")
+@observable
 export class Settings {
 	@observable
 	@serializable(Boolean)
