@@ -8,3 +8,6 @@ export type Numeric = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
 export type AlphaNumeric = Alphabet | Numeric;
 export type UUID = `${string}-${string}-${string}-${string}-${string}`;
 export type IfEquals<T, U, Y = unknown, N = never> = (<G>() => G extends T ? 1 : 2) extends (<G>() => G extends U ? 1 : 2) ? Y : N;
+export type Widen<T> = T extends number ? number : T extends string ? string : T extends boolean ? boolean : T extends bigint ? bigint : T extends ReadonlyArray<infer U> ? ReadonlyArray<Widen<U>> : T extends Array<infer U> ? Array<Widen<U>> : {
+    [K in keyof T]: Widen<T[K]>;
+};

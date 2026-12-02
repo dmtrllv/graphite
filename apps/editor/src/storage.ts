@@ -128,7 +128,7 @@ export const sync: SyncDecorator = <Target>(idOrType: string | IdResolver<Target
 			constructor(...args: any[]) {
 				super(...args);
 				if (restoring)
-				return;
+					return;
 
 				const storageId = id(this);
 				const json = localStorage.getItem(storageId);
@@ -185,7 +185,7 @@ export const sync: SyncDecorator = <Target>(idOrType: string | IdResolver<Target
 				this[SYNCED_STATUS][ctx.name] = id;
 
 				subscribe(this, { recursive: true }, (e) => {
-					if (e.paths.some(path => path.split(".")[0] === String(ctx.name)))
+					if (e.path[0] === ctx.name)
 						localStorage.setItem(id, JSON.stringify(serialize(wrapped.get.call(this))));
 				});
 			}

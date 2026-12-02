@@ -32,7 +32,6 @@ export class Project {
 			const config = this.settings.subsystems[id]!;
 			this.engine.register(Type, config);
 		}
-		console.log(this.settings)
 	}
 
 	public initialize() {

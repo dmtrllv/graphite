@@ -3,7 +3,6 @@ import { assert } from "./assert";
 const ARRAY_TYPE = Symbol();
 const RECORD_TYPE = Symbol();
 const SCHEMA = Symbol();
-const DESERIALIZER = Symbol();
 
 export type RecordDeserializer<T> = (key: string) => SerializedType<T>;
 

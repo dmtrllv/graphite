@@ -69,7 +69,7 @@ const decorate = <This extends object, Value>(
 		const current = evaluate(target, state);
 
 		if (!Object.is(previous, current))
-			dispatchChange(target, createEvent(target, key, previous, current));
+			dispatchChange(target, createEvent(key, previous, current));
 	};
 
 	context.addInitializer(function (this: This) {

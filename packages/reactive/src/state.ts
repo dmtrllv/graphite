@@ -1,16 +1,18 @@
 export interface ObservableEvent {
-	target: object;
-	source: object;
-	key: string;
-	path: string;
-	paths: readonly string[];
+	key: unknown;
+	path: readonly unknown[];
 	oldValue: unknown;
 	newValue: unknown;
-	operation?: Readonly<Record<string, unknown>>;
 }
 
 export type ObservableSubscriber = (event: ObservableEvent) => void;
 export type ObservableInterceptor = (event: ObservableEvent) => boolean | void;
+
+type ObservableMutation = {
+	key: unknown;
+	oldValue: unknown;
+	newValue: unknown;
+};
 
 type SubscriberRegistration = {
 	callback: ObservableSubscriber;
@@ -25,31 +27,41 @@ type InterceptorRegistration = {
 type ParentLink = {
 	parent: object;
 	child: object;
-	segment: string;
+	segment: unknown;
 };
 
 type ObservableState = {
 	subscribers: Set<SubscriberRegistration>;
 	interceptors: Set<InterceptorRegistration>;
 	parents: Set<ParentLink>;
-	children: Map<string, ParentLink>;
-	propertyListeners: Map<string, Set<() => void>>;
+	children: Map<unknown, ParentLink>;
+	propertyListeners: Map<unknown, Set<() => void>>;
 	version: number;
 };
 
 type DependencyCollection = {
-	dependencies: Map<object, Set<string>>;
+	dependencies: Map<object, Set<unknown>>;
 };
 
 const STATES = new WeakMap<object, ObservableState>();
 const OBSERVABLE_CLASSES = new WeakSet<Function>();
+const OBSERVABLE_CONTAINERS = new WeakSet<object>();
 const TRACKERS: DependencyCollection[] = [];
+
+const createState = (): ObservableState => ({
+	subscribers: new Set(),
+	interceptors: new Set(),
+	parents: new Set(),
+	children: new Map(),
+	propertyListeners: new Map(),
+	version: 0
+});
 
 export const markObservableClass = (type: Function): void => {
 	OBSERVABLE_CLASSES.add(type);
 };
 
-export const isObservableInstance = (value: unknown): value is object => {
+export const isObservableInstance = (value: unknown): boolean => {
 	if (!value || typeof value !== "object")
 		return false;
 
@@ -58,22 +70,21 @@ export const isObservableInstance = (value: unknown): value is object => {
 	return !!prototype && OBSERVABLE_CLASSES.has(prototype.constructor);
 };
 
+const isObservableTarget = (value: unknown): boolean => isObservableInstance(value) || (!!value && typeof value === "object" && OBSERVABLE_CONTAINERS.has(value));
+
+export const markObservableContainer = (target: object): void => {
+	OBSERVABLE_CONTAINERS.add(target);
+	ensureState(target);
+};
+
 export const ensureState = (target: object): ObservableState => {
-	if (!isObservableInstance(target))
-		throw new TypeError(`${(target as any).constructor.name} is not decorated with @observable!`);
+	if (!isObservableTarget(target))
+		throw new TypeError(`${(target as any).constructor?.name ?? "Object"} is not observable!`);
 
 	let state = STATES.get(target);
 
 	if (!state) {
-		state = {
-			subscribers: new Set(),
-			interceptors: new Set(),
-			parents: new Set(),
-			children: new Map(),
-			propertyListeners: new Map(),
-			version: 0
-		};
-
+		state = createState();
 		STATES.set(target, state);
 	}
 
@@ -91,99 +102,101 @@ export const getState = (target: object): ObservableState => {
 
 export const getVersion = (target: object): number => getState(target).version;
 
-export const createEvent = (source: object, key: string, oldValue: unknown, newValue: unknown, operation?: Readonly<Record<string, unknown>>): ObservableEvent => Object.freeze({
-	target: source,
-	source,
+export const createEvent = (key: unknown, oldValue: unknown, newValue: unknown): ObservableMutation => ({
 	key,
-	path: key,
-	paths: Object.freeze([key]),
 	oldValue,
-	newValue,
-	...(operation ? { operation } : {})
+	newValue
 });
 
-const createScopedEvent = (event: ObservableEvent, target: object, paths: string[]): Readonly<ObservableEvent> => {
-	const frozenPaths = Object.freeze(paths);
+const visitRoutes = (source: object, event: ObservableMutation, callback: (target: object, state: ObservableState, path: unknown[]) => boolean | void): boolean => {
+	const path: unknown[] = [event.key];
+	const ancestors = new Set<object>([source]);
 
-	return Object.freeze({
-		...event,
-		target,
-		key: frozenPaths[0],
-		path: frozenPaths[0],
-		paths: frozenPaths
-	}) as Readonly<ObservableEvent>;
-};
+	const visit = (target: object): boolean => {
+		const state = getState(target);
 
-const collectRoutes = (source: object, key: string): Map<object, Set<string>> => {
-	const routes = new Map<object, Set<string>>();
+		if (callback(target, state, path) === false)
+			return false;
 
-	const visit = (target: object, path: string, ancestors: Set<object>): void => {
-		let paths = routes.get(target);
-
-		if (!paths) {
-			paths = new Set();
-			routes.set(target, paths);
-		}
-
-		paths.add(path);
-
-		for (const link of getState(target).parents) {
+		for (const link of state.parents) {
 			if (ancestors.has(link.parent))
 				continue;
 
-			const nextAncestors = new Set(ancestors);
-			nextAncestors.add(link.parent);
+			ancestors.add(link.parent);
+			path.push(link.segment);
 
-			visit(link.parent, `${link.segment}.${path}`, nextAncestors);
+			if (visit(link.parent) === false)
+				return false;
+
+			path.pop();
 		}
+
+		return true;
 	};
 
-	visit(source, key, new Set([source]));
-
-	return routes;
+	return visit(source);
 };
 
-export const dispatchBeforeChange = (source: object, event: ObservableEvent): boolean => {
-	for (const [target, paths] of collectRoutes(source, event.key)) {
-		const state = getState(target);
-		const scopedEvent = createScopedEvent(event, target, [...paths]);
+export const dispatchBeforeChange = (source: object, event: ObservableMutation): boolean => visitRoutes(source, event, (target, state, path) => {
+	let scopedEvent: ObservableEvent | undefined;
 
-		for (const registration of [...state.interceptors]) {
-			if (target !== source && !registration.recursive)
-				continue;
+	for (const registration of state.interceptors) {
+		if (target !== source && !registration.recursive)
+			continue;
 
-			if (registration.callback(scopedEvent) === false)
-				return false;
-		}
+		scopedEvent ??= Object.freeze({
+			key: event.key,
+			path: Object.freeze([...path].reverse()),
+			oldValue: event.oldValue,
+			newValue: event.newValue
+		});
+
+		if (registration.callback(scopedEvent) === false)
+			return false;
 	}
-
 	return true;
-};
+});
 
-export const dispatchChange = (source: object, event: ObservableEvent): void => {
+export const dispatchChange = (source: object, event: ObservableMutation): void => {
 	const propertyListeners = getState(source).propertyListeners.get(event.key);
 
 	if (propertyListeners) {
-		for (const listener of [...propertyListeners])
+		for (const listener of propertyListeners)
 			listener();
 	}
 
-	for (const [target, paths] of collectRoutes(source, event.key)) {
-		const state = getState(target);
-		const scopedEvent = createScopedEvent(event, target, [...paths]);
-
+	visitRoutes(source, event, (target, state, path) => {
 		state.version++;
 
-		for (const registration of [...state.subscribers]) {
+		let scopedEvent: ObservableEvent | undefined;
+
+		for (const registration of state.subscribers) {
 			if (target !== source && !registration.recursive)
 				continue;
 
+			scopedEvent ??= Object.freeze({
+				key: event.key,
+				path: Object.freeze([...path].reverse()),
+				oldValue: event.oldValue,
+				newValue: event.newValue
+			});
+
 			registration.callback(scopedEvent);
 		}
-	}
+	});
 };
 
-export const setChild = (parent: object, segment: string, value: unknown): void => {
+export const dispatchDependency = (target: object, key: unknown): void => {
+	const listeners = getState(target).propertyListeners.get(key);
+
+	if (!listeners)
+		return;
+
+	for (const listener of listeners)
+		listener();
+};
+
+export const setChild = (parent: object, segment: any, value: any): void => {
 	const state = ensureState(parent);
 	const previous = state.children.get(segment);
 
@@ -195,7 +208,7 @@ export const setChild = (parent: object, segment: string, value: unknown): void 
 		state.children.delete(segment);
 	}
 
-	if (!isObservableInstance(value))
+	if (!isObservableTarget(value))
 		return;
 
 	const link: ParentLink = { parent, child: value, segment };
@@ -204,7 +217,7 @@ export const setChild = (parent: object, segment: string, value: unknown): void 
 	ensureState(value).parents.add(link);
 };
 
-export const removeChild = (parent: object, segment: string): void => {
+export const removeChild = (parent: object, segment: unknown): void => {
 	const state = ensureState(parent);
 	const previous = state.children.get(segment);
 
@@ -215,7 +228,7 @@ export const removeChild = (parent: object, segment: string): void => {
 	state.children.delete(segment);
 };
 
-export const syncChildren = (parent: object, entries: Iterable<readonly [string, unknown]>): void => {
+export const syncChildren = (parent: object, entries: Iterable<readonly [unknown, unknown]>): void => {
 	const state = ensureState(parent);
 
 	for (const link of state.children.values())
@@ -227,11 +240,7 @@ export const syncChildren = (parent: object, entries: Iterable<readonly [string,
 		setChild(parent, segment, value);
 };
 
-export const registerSubscriber = (
-	target: object,
-	callback: ObservableSubscriber,
-	recursive = false
-): (() => void) => {
+export const registerSubscriber = (target: object, callback: ObservableSubscriber, recursive = false): (() => void) => {
 	const registration: SubscriberRegistration = { callback, recursive };
 
 	getState(target).subscribers.add(registration);
@@ -239,11 +248,7 @@ export const registerSubscriber = (
 	return () => getState(target).subscribers.delete(registration);
 };
 
-export const registerInterceptor = (
-	target: object,
-	callback: ObservableInterceptor,
-	recursive = false
-): (() => void) => {
+export const registerInterceptor = (target: object, callback: ObservableInterceptor, recursive = false): (() => void) => {
 	const registration: InterceptorRegistration = { callback, recursive };
 
 	getState(target).interceptors.add(registration);
@@ -251,11 +256,7 @@ export const registerInterceptor = (
 	return () => getState(target).interceptors.delete(registration);
 };
 
-export const subscribeProperty = (
-	target: object,
-	key: string,
-	callback: () => void
-): (() => void) => {
+export const subscribeProperty = (target: object, key: unknown, callback: () => void): (() => void) => {
 	const state = getState(target);
 	let listeners = state.propertyListeners.get(key);
 
@@ -274,7 +275,7 @@ export const subscribeProperty = (
 	};
 };
 
-export const trackDependency = (target: object, key: string): void => {
+export const trackDependency = (target: object, key: unknown): void => {
 	const tracker = TRACKERS.at(-1);
 
 	if (!tracker)
@@ -290,10 +291,7 @@ export const trackDependency = (target: object, key: string): void => {
 	keys.add(key);
 };
 
-export const collectDependencies = <T>(callback: () => T): {
-	value: T;
-	dependencies: Map<object, Set<string>>;
-} => {
+export const collectDependencies = <T>(callback: () => T): { value: T; dependencies: Map<object, Set<unknown>>; } => {
 	const tracker: DependencyCollection = { dependencies: new Map() };
 
 	TRACKERS.push(tracker);

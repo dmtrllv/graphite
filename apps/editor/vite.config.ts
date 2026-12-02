@@ -40,6 +40,7 @@ export default defineConfig({
 	},
 	build: {
 		minify: false,
+		sourcemap: true,
 		outDir: "dist/app",
 		emptyOutDir: true,
 		watch: {},

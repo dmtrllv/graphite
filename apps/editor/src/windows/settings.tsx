@@ -113,19 +113,17 @@ export class ProjectSettingsWindow extends Window<{}> {
 	}
 }
 
-export const SubsystemSettings = ({ id, config, project }: { project: Project, config: SubsystemConfig, id: string }) => {
+export const SubsystemSettings = ({ id, config }: { project: Project, config: SubsystemConfig, id: string }) => {
 	useObservable(config, { recursive: true });
 	const meta = Subsystem.getById(id)?.getMeta();
 	const configMeta = meta?.config.getMeta() || {};
 	console.log(configMeta);
-	
+
 	return (
 		<div>
 			<h3>{meta?.name}</h3>
 			{mapChildren(configMeta, ({ label }, key) => {
 				const val = config[key];
-
-				//console.log(val, t, key)
 				switch (typeof val) {
 					case "string":
 						return <TextInput value={val} label={label} onChange={v => config[key] = v as any} />;
@@ -133,8 +131,9 @@ export const SubsystemSettings = ({ id, config, project }: { project: Project, c
 						return <NumberInput value={val} label={label} onChange={v => config[key] = v as any} />;
 					case "boolean":
 						return <Toggle value={val} label={label} onChange={v => config[key] = v as any} />;
+					default:
+						return null;
 				}
-				return null;
 			})}
 		</div>
 	);
