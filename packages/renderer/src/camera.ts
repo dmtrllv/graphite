@@ -26,6 +26,10 @@ export class Camera {
 		this._viewDirty = true;
 	}
 
+	public get rotation() {
+		return this._rotation;
+	}
+
 	public set rotation(rotation: Vec3) {
 		this._rotation = rotation;
 		this._viewDirty = true;

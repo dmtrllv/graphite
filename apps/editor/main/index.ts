@@ -1,7 +1,9 @@
 import { app, BrowserWindow } from "electron";
 import { watch } from "node:fs";
 
-app.whenReady().then(() => {
+app.commandLine.appendSwitch("force_high_performance_gpu");
+
+app.whenReady().then(async () => {
 	const win = new BrowserWindow({
 		name: "graphite-main-window",
 		width: 800,
@@ -30,4 +32,7 @@ app.whenReady().then(() => {
 	});
 
 	win.webContents.openDevTools();
+
+	const info = await app.getGPUInfo("complete");
+	console.dir(info, { depth: null });
 });

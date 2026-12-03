@@ -1,11 +1,10 @@
 import { Schedule, Subsystem, SubsystemContext } from "@graphite/core";
-import { Gpu } from "@graphite/gpu";
+import { Gpu, GpuSemanticsNamespace, wgsl } from "@graphite/gpu";
 import { RendererConfig } from "./config";
 import { RenderView } from "./render-view";
 import type { RenderSurface } from "./render-surface";
 import { Camera, CameraUBO } from "./camera";
 import { assert } from "@graphite/utils";
-import { Vec2 } from "@graphite/math";
 
 @Subsystem.register({
 	id: "graphite.renderer",
@@ -17,16 +16,21 @@ export class Renderer extends Subsystem<RendererConfig> {
 	private _device: GPUDevice | null = null;
 	private pipeline: GPURenderPipeline | null = null;
 	private _cameraBindGroupLayout: GPUBindGroupLayout | null = null;
+	private _semantics: GpuSemanticsNamespace<"renderer"> | null = null;
 
 	private get device() {
 		return assert.notNull(this._device);
 	}
 
+	public get semantics() {
+		return assert.notNull(this._semantics);
+	}
+
 	public readonly views = new Set<RenderView>();
 	public readonly cameras = new Map<Camera, CameraUBO>();
 
-	public createView(surface: RenderSurface, camera: Camera | null = null, size: Vec2 = new Vec2()): RenderView {
-		const view = new RenderView(this.device, surface, camera, size);
+	public createView(surface: RenderSurface, camera: Camera | null = null): RenderView {
+		const view = new RenderView(this.device, surface, camera);
 		this.views.add(view);
 		return view;
 	}
@@ -55,6 +59,15 @@ export class Renderer extends Subsystem<RendererConfig> {
 		const gpu = ctx.resources.get(Gpu);
 
 		this._device = gpu.device;
+		this._semantics = gpu.semantics.register("renderer");
+
+		const frameSemantics = this._semantics.register("frame");
+
+		frameSemantics.register("camera", wgsl.struct({
+			view: wgsl.mat(4, 4),
+			projection: wgsl.mat(4, 4),
+			viewProjection: wgsl.mat(4, 4),
+		}));
 
 		this._cameraBindGroupLayout = this._device.createBindGroupLayout({
 			entries: [{
@@ -74,15 +87,17 @@ export class Renderer extends Subsystem<RendererConfig> {
 					viewProjection: mat4x4f,
 				};
 
+				// todo @bind(renderer.frame.camera)
 				@group(0) @binding(0)
 				var<uniform> camera: CameraUniforms;
 
 				@vertex
 				fn vertexMain(@builtin(vertex_index) index: u32) -> @builtin(position) vec4f {
-					var positions = array<vec3f, 3>(
-						vec3f(0.0, 0.7, 0.0),
-						vec3f(-0.7, -0.7, 0.0),
-						vec3f(0.7, -0.7, 0.0)
+					var positions = array<vec3f, 4>(
+						vec3f(-1, 1, 0.0),
+						vec3f(-1, -1, 0.0),
+						vec3f(1, 1, 0.0),
+						vec3f(1, -1, 0.0),
 					);
 
 					return camera.viewProjection * vec4f(positions[index], 1.0);
@@ -90,7 +105,7 @@ export class Renderer extends Subsystem<RendererConfig> {
 
 				@fragment
 				fn fragmentMain() -> @location(0) vec4f {
-					return vec4f(0.0, 0.7, 1.0, 1.0);
+					return vec4f(0.7, 0.6, 0.5, 1.0);
 				}
 			`
 		});
@@ -109,7 +124,7 @@ export class Renderer extends Subsystem<RendererConfig> {
 				targets: [{ format: navigator.gpu.getPreferredCanvasFormat() }]
 			},
 			primitive: {
-				topology: "triangle-list"
+				topology: "triangle-strip"
 			}
 		});
 
@@ -139,6 +154,8 @@ export class Renderer extends Subsystem<RendererConfig> {
 			if (!view.camera)
 				return;
 
+			view.surface.update();
+
 			const ubo = assert.notNull(this.cameras.get(view.camera));
 
 			ubo.update(this.device);
@@ -148,7 +165,7 @@ export class Renderer extends Subsystem<RendererConfig> {
 			const pass = encoder.beginRenderPass({
 				colorAttachments: [{
 					view: view.target.textureView,
-					clearValue: { r: 0.08, g: 0.08, b: 0.08, a: 1 },
+					clearValue: { r: 0.0, g: 0.0, b: 0.0, a: 1 },
 					loadOp: "clear",
 					storeOp: "store"
 				}]
@@ -156,7 +173,7 @@ export class Renderer extends Subsystem<RendererConfig> {
 
 			pass.setBindGroup(0, ubo.bindGroup);
 			pass.setPipeline(this.pipeline!);
-			pass.draw(3);
+			pass.draw(4);
 			pass.end();
 
 			this.device.queue.submit([encoder.finish()]);

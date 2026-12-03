@@ -16,7 +16,7 @@ export class EngineScheduler extends Scheduler {
 	}
 	
 	public override get updateDelta() {
-		return this._renderDelta;
+		return this._updateDelta;
 	}
 
 	public override register(token: ScheduleToken<string> | SubToken, callback: ScheduledAction): void | Promise<void> {
@@ -56,16 +56,17 @@ export class EngineScheduler extends Scheduler {
 	}
 
 	private readonly render = async (now: number) => {
+		this._animationFrame = requestAnimationFrame(this.render);
+		
 		this._renderDelta = now - this._lastRenderTick;
 		this._lastRenderTick = now;
-		await this.execute(Schedule.Render);
-		this._animationFrame = requestAnimationFrame(this.render);
+		this.execute(Schedule.Render);
 	}
 
 	private readonly tick = async () => {
 		const now = performance.now();
 		this._updateDelta = now - this._lastTick;
 		this._lastTick = now;
-		await this.execute(Schedule.Update);
+		this.execute(Schedule.Update);
 	}
 }

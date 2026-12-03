@@ -5,7 +5,7 @@ import { observable, useObservable } from "@graphite/reactive";
 import type { Project } from "../project";
 import { EditorSubsystem } from "../editor-subsystem";
 import { assert } from "@graphite/utils";
-import { toRadians, Vec2, Vec3 } from "@graphite/math";
+import { Vec3 } from "@graphite/math";
 
 @observable
 export class SceneViewportWindow extends Window<SceneViewportWindowProps> {
@@ -22,32 +22,31 @@ export class SceneViewportWindow extends Window<SceneViewportWindowProps> {
 			if (!canvas || !renderer)
 				return;
 
-			const getCanvasSize = () => new Vec2(
-				Math.max(1, Math.floor(canvas.clientWidth * devicePixelRatio)),
-				Math.max(1, Math.floor(canvas.clientHeight * devicePixelRatio))
-			);
 			const camera = renderer.createCamera();
 			camera.position = new Vec3(0, 0, 10);
+
+			const interval = setInterval(() => {
+				const r = camera.rotation;
+				r.z += 0.001;
+				camera.rotation = r;
+			}, 1000 / 60);
+
 			const surface = new CanvasRenderSurface(canvas);
 			const view = renderer.createView(surface, camera);
 
 			const resize = () => {
-				const size = getCanvasSize();
-				canvas.width = size.x;
-				canvas.height = size.y;
-				view.resize(size);
-				camera.aspect = size.x / size.y;
-			}
+				const width = Math.max(1, Math.floor(canvas.clientWidth * devicePixelRatio));
+				const height = Math.max(1, Math.floor(canvas.clientHeight * devicePixelRatio));
+				camera.aspect = width / height;
+			};
 
 			resize();
 
-			const observer = new ResizeObserver(() => {
-				resize();
-			});
-
+			const observer = new ResizeObserver(resize);
 			observer.observe(canvas);
 
 			return () => {
+				clearInterval(interval);
 				observer.disconnect();
 				renderer.destroyView(view);
 			};

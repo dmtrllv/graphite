@@ -7,6 +7,7 @@
 	"scripts": {
 		"start": "electron .",
 		"dev": "concurrently npm:watch-*",
+		"dev-web": "vite",
 		"watch-src": "vite build --watch",
 		"watch-main": "tsc -w -p tsconfig.main.json",
 		"watch-dist": "nodemon",
