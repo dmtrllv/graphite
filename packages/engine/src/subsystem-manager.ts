@@ -17,8 +17,10 @@ export class SubsystemManager {
 				return;
 			}
 		}));
-		if (errors.length > 0)
-			throw new Error(undefined, { cause: errors });
+		if (errors.length > 0) {
+			errors.forEach(e => console.error(e));
+			throw new Error("Subsystem Error see above", { cause: errors });
+		}
 	}
 
 	public register<T extends Subsystem<Config> = Subsystem<any>, Config extends SubsystemConfig = any>(subsystem: SubsystemType<T, Config>, config: Config | SubsystemConfigProps<Config> = {}) {

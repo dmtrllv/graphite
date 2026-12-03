@@ -27,7 +27,7 @@ export class SceneViewportWindow extends Window<SceneViewportWindowProps> {
 
 			const interval = setInterval(() => {
 				const r = this.camera.rotation;
-				r.z += 0.001;
+				r.z += 0.01;
 				this.camera.rotation = r;
 			}, 1000 / 60);
 

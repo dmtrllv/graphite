@@ -1,5 +1,5 @@
 import { Schedule, Subsystem, SubsystemContext } from "@graphite/core";
-import { Gpu, GpuSemanticsNamespace, wgsl } from "@graphite/gpu";
+import { Gpu, GpuSemanticsNamespace, GpuShader, wgsl } from "@graphite/gpu";
 import { RendererConfig } from "./config";
 import { RenderView } from "./render-view";
 import type { RenderSurface } from "./render-surface";
@@ -55,8 +55,10 @@ export class Renderer extends Subsystem<RendererConfig> {
 		this.cameras.delete(camera);
 	}
 
-	public override initialize(ctx: SubsystemContext) {
+	public override async initialize(ctx: SubsystemContext) {
 		const gpu = ctx.resources.get(Gpu);
+
+		const shader = await gpu.load(GpuShader, "test", TEST_SHADER);
 
 		this._device = gpu.device;
 		this._semantics = gpu.semantics.register("renderer");
@@ -79,47 +81,16 @@ export class Renderer extends Subsystem<RendererConfig> {
 			}]
 		});
 
-		const shader = this.device.createShaderModule({
-			code: `
-				struct CameraUniforms {
-					view: mat4x4f,
-					projection: mat4x4f,
-					viewProjection: mat4x4f,
-				};
-
-				// todo @bind(renderer.frame.camera)
-				@group(0) @binding(0)
-				var<uniform> camera: CameraUniforms;
-
-				@vertex
-				fn vertexMain(@builtin(vertex_index) index: u32) -> @builtin(position) vec4f {
-					var positions = array<vec3f, 4>(
-						vec3f(-1, 1, 0.0),
-						vec3f(-1, -1, 0.0),
-						vec3f(1, 1, 0.0),
-						vec3f(1, -1, 0.0),
-					);
-
-					return camera.viewProjection * vec4f(positions[index], 1.0);
-				}
-
-				@fragment
-				fn fragmentMain() -> @location(0) vec4f {
-					return vec4f(0.7, 0.6, 0.5, 1.0);
-				}
-			`
-		});
-
 		this.pipeline = this.device.createRenderPipeline({
 			layout: this._device.createPipelineLayout({
 				bindGroupLayouts: [this._cameraBindGroupLayout]
 			}),
 			vertex: {
-				module: shader,
+				module: shader.module,
 				entryPoint: "vertexMain"
 			},
 			fragment: {
-				module: shader,
+				module: shader.module,
 				entryPoint: "fragmentMain",
 				targets: [{ format: navigator.gpu.getPreferredCanvasFormat() }]
 			},
@@ -180,3 +151,31 @@ export class Renderer extends Subsystem<RendererConfig> {
 		});
 	}
 }
+
+
+const TEST_SHADER = `
+struct CameraUniforms {
+	view: mat4x4f,
+	projection: mat4x4f,
+	viewProjection: mat4x4f,
+};
+
+// todo @bind(renderer.frame.camera)
+@group(0) @binding(0)
+var<uniform> camera: CameraUniforms;
+@vertex
+fn vertexMain(@builtin(vertex_index) index: u32) -> @builtin(position) vec4f {
+	var positions = array<vec3f, 4>(
+		vec3f(-1, 1, 0.0),
+		vec3f(-1, -1, 0.0),
+		vec3f(1, 1, 0.0),
+		vec3f(1, -1, 0.0),
+	);
+	return camera.viewProjection * vec4f(positions[index], 1.0);
+}
+
+@fragment
+fn fragmentMain() -> @location(0) vec4f {
+	return vec4f(0.7, 0.6, 0.5, 1.0);
+}
+`;
