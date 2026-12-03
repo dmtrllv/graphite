@@ -12,6 +12,10 @@
 		"@graphite/reactive": "0.0.1",
 		"@graphite/math": "0.0.1"
 	},
+	"devDependencies": {
+		"@tsconfig/strictest": "^2.0.9",
+		"typescript": "^7.0.2"
+	},
 	"exports": {
 		".": {
 			"import": "./src/index.ts"

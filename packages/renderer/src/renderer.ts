@@ -38,8 +38,8 @@ export class Renderer extends Subsystem<RendererConfig> {
 	}
 
 	public destroyView(view: RenderView): void {
-		view.dispose();
 		this.views.delete(view);
+		view.dispose();
 	}
 
 	public createCamera(props?: CameraProps): Camera {
@@ -58,12 +58,10 @@ export class Renderer extends Subsystem<RendererConfig> {
 	}
 
 	public override async initialize(ctx: SubsystemContext) {
-		const gpu = ctx.resources.get(Gpu);
+		const shader = await this.gpu.load(GpuShader, "test", TEST_SHADER);
 
-		const shader = await gpu.load(GpuShader, "test", TEST_SHADER);
-
-		this._device = gpu.device;
-		this._semantics = gpu.semantics.register("renderer");
+		this._device = this.gpu.device;
+		this._semantics = this.gpu.semantics.register("renderer");
 
 		const frameSemantics = this._semantics.register("frame");
 
@@ -138,7 +136,7 @@ export class Renderer extends Subsystem<RendererConfig> {
 			const pass = encoder.beginRenderPass({
 				colorAttachments: [{
 					view: view.target.textureView,
-					clearValue: { r: 0.0, g: 0.0, b: 0.0, a: 1 },
+					clearValue: { r: 0.02, g: 0.02, b: 0.02, a: 1 },
 					loadOp: "clear",
 					storeOp: "store"
 				}]

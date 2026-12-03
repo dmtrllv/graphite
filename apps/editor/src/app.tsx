@@ -6,7 +6,6 @@ import { MenuBarView } from "./menubar/menubar-view";
 import { Workspace } from "./layout/workspace";
 import { Layout, WindowManager } from "./layout";
 import { Menubar, MenuItem, MenuSeparator } from "./menubar/menubar";
-import type { ProjectInfo } from "./project";
 import { ActionManager, CloseProjectAction, OpenProjectSettingsAction, OpenSceneViewPortWindow } from "./actions";
 import { ProjectManager } from "./project-manager";
 import { Settings } from "./settings";
@@ -43,7 +42,7 @@ export class App {
 		this.menubar = this.createMenubar();
 
 		if (this.settings.openLastProject && this.projectManager.lastActiveProject) {
-			this.projectManager.load(this.projectManager.lastActiveProject);
+			this.projectManager.open(this.projectManager.lastActiveProject);
 			return;
 		}
 
@@ -123,7 +122,3 @@ export class App {
 		);
 	}
 }
-
-export type AppStorage = {
-	readonly savedProjects: ProjectInfo[];
-};

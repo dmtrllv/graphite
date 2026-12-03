@@ -9,7 +9,7 @@ export class RecentProjectMenuItem extends MenuItem<App> {
 
 	@computed
 	public override get children(): MenuItemChild<App>[] {
-		return this.projectManager.projects.map(project => new MenuItem(project.name, () => this.projectManager.load(project.id)));
+		return this.projectManager.projects.map(project => new MenuItem(project.name, () => this.projectManager.open(project.id)));
 	}
 
 	public constructor(projectManager: ProjectManager) {

@@ -13,3 +13,4 @@ export * from "./date-time";
 export * from "./state-machine";
 export * from "./string";
 export * from "./counter";
+export * from "./storage";

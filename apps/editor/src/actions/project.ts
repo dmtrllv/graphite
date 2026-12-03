@@ -1,3 +1,4 @@
+import { SceneViewport } from "@graphite/editor";
 import { Action } from ".";
 import { App } from "../app";
 import { ProjectManagerWindow, SaveProjectWindow } from "../windows";
@@ -41,8 +42,10 @@ export class CloseProjectAction extends Action<App> {
 export class OpenSceneViewPortWindow extends Action<App> {
 	public override exec(): void {
 		const project = this.target.projectManager.activeProject;
-		if (project !== null)
-			this.target.windowManager.open(SceneViewportWindow, { project });
+		if (project !== null) {
+			const viewport = project.editor.engine.getSubsystem(SceneViewport);
+			this.target.windowManager.open(SceneViewportWindow, { viewport, docked: true });
+		}
 	}
 }
 

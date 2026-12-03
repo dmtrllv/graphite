@@ -4,33 +4,41 @@ import { Engine } from "./engine";
 
 export class SubsystemManager {
 	private readonly subsystems = new Map<SubsystemType, Subsystem<any> | null>();
-	private readonly registeredSubsystems = new Map<SubsystemType, SubsystemConfig | SubsystemConfigProps<any>>();
+	private readonly registeredSubsystems = new Map<SubsystemType, SubsystemConfig | SubsystemConfigProps<any> | null>();
+	private readonly registeredSubsystemsOrder = new Set<SubsystemType>();
 
-	private async forwardCall<K extends keyof ISubsystem>(key: K, ...args: ISubsystem[K] extends (...args: infer Args) => any ? Args : []): Promise<void> {
-		const errors: any[] = []
-		await Promise.all(this.subsystems.entries().map(async ([type, subsystem]) => {
-			if (subsystem === null) {
-				errors.push(new Error(`Subsystem ${type.getMeta().name} is not configured!`))
-				return
-			}
-			try {
-				const k = key === "initialize" ? "initialing" : (key + "ing");
-				Engine.LOG_ENABLED && console.log(`${capitalize(k)} subsystem ${subsystem.type.getMeta().name}`);
-				return await (subsystem as any)[key](...args);
-			} catch (e) {
-				errors.push(e);
-				return;
-			}
-		}));
-		if (errors.length > 0) {
-			errors.forEach(e => console.error(e));
-			throw new Error("Subsystem Error see above", { cause: errors });
+	private async forwardCall<K extends keyof ISubsystem>(reverse: boolean, key: K, ...args: ISubsystem[K] extends (...args: infer Args) => any ? Args : []): Promise<void> {
+		const entries = Array.from(this.subsystems.entries());
+		if(reverse)
+			entries.reverse();
+
+		for (const [type, subsystem] of entries) {
+			if (subsystem === null)
+				throw new Error(`Subsystem ${type.getMeta().name} is not configured!`);
+			
+			const k = key === "initialize" ? "initialing" : (key + "ing");
+			Engine.LOG_ENABLED && console.log(`${capitalize(k)} subsystem ${subsystem.type.getMeta().name}`);
+			await (subsystem as any)[key](...args);
 		}
 	}
 
-	public register<T extends Subsystem<Config> = Subsystem<any>, Config extends SubsystemConfig = any>(subsystem: SubsystemType<T, Config>, config: Config | SubsystemConfigProps<Config> = {}) {
-		assert(!this.registeredSubsystems.has(subsystem));
+	public register<T extends Subsystem<Config> = Subsystem<any>, Config extends SubsystemConfig = any>(subsystem: SubsystemType<T, Config>, config: Config | SubsystemConfigProps<Config> | null = null): boolean {
+		const foundConfig = this.registeredSubsystems.get(subsystem);
+
+		if (foundConfig) {
+			if (config) {
+				console.warn(`Cannot register subsystem ${subsystem.getMeta().name} multiple times!`);
+				return false;
+			}
+			return true;
+		}
+
+		if (!this.registeredSubsystemsOrder.has(subsystem))
+			this.registeredSubsystemsOrder.add(subsystem);
+
 		this.registeredSubsystems.set(subsystem, config);
+
+		return true;
 	}
 
 	public get<T extends Subsystem<any>>(type: SubsystemType): T {
@@ -38,16 +46,15 @@ export class SubsystemManager {
 	}
 
 	public initialize(ctx: SubsystemContext) {
-		for (const [type] of this.registeredSubsystems)
+		for (const type of this.registeredSubsystemsOrder)
 			this.subsystems.set(type, this.createSubsystem(ctx, type));
-		
-		return this.forwardCall("initialize", ctx);
+		return this.forwardCall(false, "initialize", ctx);
 	}
 
 	private createSubsystem(ctx: SubsystemContext, type: SubsystemType): Subsystem<any> {
 		if (this.subsystems.has(type))
 			return this.subsystems.get(type)!;
-		
+
 		const seen = new Set<SubsystemType | ResourceManagerType<any>>();
 
 		const hasCycle = (deps: Readonly<SubsystemDependencies>) => {
@@ -85,21 +92,22 @@ export class SubsystemManager {
 				dependencies[dep] = ctx.resources.get(depType as ResourceManagerType<any>);
 			}
 		}
-		const config = assert.notNull(this.registeredSubsystems.get(type));
+		const config = this.registeredSubsystems.get(type) || {};
 		const c = config instanceof SubsystemConfig ? config : meta.config.create(config);
-		return new type(c, dependencies);
+		
+		return Object.assign(new type(c), dependencies);
 	}
 
 	public start() {
-		return this.forwardCall("start");
+		return this.forwardCall(false, "start");
 	}
 
 	public stop() {
-		return this.forwardCall("stop");
+		return this.forwardCall(true, "stop");
 	}
 
 	public dispose() {
-		return this.forwardCall("dispose");
+		return this.forwardCall(true, "dispose");
 	}
 }
 

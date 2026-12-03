@@ -43,7 +43,7 @@ export class ProjectManagerWindow extends Window<{ openSidebar?: boolean }> {
 					)}
 					<button onClick={() => setSidebarOpen(true)}>New</button>
 					{mapChildren(projects, val => (
-						<div className="item" onClick={() => projectManager.load(val.id)}>
+						<div className="item" onClick={() => projectManager.open(val.id)}>
 							<div className="name">
 								{val.name}
 							</div>

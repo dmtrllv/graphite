@@ -7,3 +7,4 @@ export type { ObservableEvent, ObservableSubscriber, ObservableInterceptor } fro
 export type { SubscribeOptions, Unsubscribe } from "./subscribe";
 export type { InterceptOptions } from "./intercept";
 export type { ObservableOptions } from "./hook";
+export { type SyncIdResolver, sync } from "./sync";

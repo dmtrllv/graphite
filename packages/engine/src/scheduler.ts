@@ -1,4 +1,4 @@
-import { Schedule, Scheduler, ScheduleToken, type ScheduledAction, type SubToken } from "@graphite/core"
+import { Schedule, Scheduler, ScheduleToken, type ScheduledAction, type SubToken } from "@graphite/core";
 
 export class EngineScheduler extends Scheduler {
 	private readonly schedules = new Map<ScheduleToken<string> | SubToken, Set<ScheduledAction>>();
@@ -52,7 +52,9 @@ export class EngineScheduler extends Scheduler {
 	public override stop(): void | Promise<void> {
 		this.execute(Schedule.Start);
 		if (this._animationFrame !== null)
-			cancelAnimationFrame(this._animationFrame)
+			cancelAnimationFrame(this._animationFrame);
+		if(this._interval !== null)
+			clearInterval(this._interval);
 	}
 
 	private readonly render = async (now: number) => {

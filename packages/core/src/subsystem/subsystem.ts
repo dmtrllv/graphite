@@ -43,9 +43,8 @@ export abstract class Subsystem<T extends SubsystemConfig = SubsystemConfig> imp
 		return this.constructor as any;
 	}
 
-	public constructor(config: T, dependencies: SubsystemDependencies) {
+	public constructor(config: T) {
 		this.config = config;
-		Object.assign(this, dependencies);
 	}
 
 	public initialize(_context: SubsystemContext) { }
@@ -64,7 +63,7 @@ export interface ISubsystem {
 }
 
 export interface SubsystemType<T extends Subsystem<Config> = Subsystem<any>, Config extends SubsystemConfig = any> {
-	new(config: Config, dependencies: SubsystemDependencies): T;
+	new(config: Config): T;
 	getAll(): Set<SubsystemType<any, any>>;
 	getMeta<T extends Subsystem<any>>(this: SubsystemType<T, any>): SubsystemMeta<T>;
 }
@@ -82,6 +81,7 @@ export type SubsystemOptions<T extends Subsystem<any>> = T extends Subsystem<inf
 
 export type SubsystemMeta<T extends Subsystem<any>> = SubsystemOptions<T> & {
 	readonly dependencies: Readonly<SubsystemDependencies>;
+	readonly config: SubsystemConfigType<any>;
 };
 
 export type SubsystemDependencies = Record<string | symbol, SubsystemType<any, any> | ResourceManagerType<any>>;

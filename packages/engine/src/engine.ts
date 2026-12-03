@@ -4,15 +4,16 @@ import { ResourceManager, Schedule, Subsystem, SubsystemConfig, SubsystemContext
 import { EngineState, type EngineStateType } from "./state";
 import { assert } from "@graphite/utils";
 import { ResourceManagers } from "./resource-managers";
+import { Time } from "./time";
 
 export class Engine {
-	public static readonly LOG_ENABLED: boolean = false;
+	public static readonly LOG_ENABLED: boolean = true;
 
 	private readonly state = new EngineState("constructed");
 
 	private readonly resources = new ResourceManagers();
-	private readonly scheduler = new EngineScheduler();
 	private readonly subsystems = new SubsystemManager();
+	private readonly scheduler = new EngineScheduler();
 
 	public get errors(): any[] {
 		if (this.state.is("errored")) {
@@ -21,7 +22,9 @@ export class Engine {
 		return [];
 	}
 
-	public constructor() { }
+	public constructor() {
+		this.subsystems.register(Time);
+	}
 
 	private readonly transition = async <T>(start: EngineStateType, end: EngineStateType, callback: () => any): Promise<T> => {
 		try {
@@ -36,14 +39,24 @@ export class Engine {
 		}
 	}
 
+	private registerSubsystemDependencies<T extends Subsystem<Config> = Subsystem<any>, Config extends SubsystemConfig = any>(subsystem: SubsystemType<T, Config>) {
+		assert(this.state.is("constructed"));
+		const meta = subsystem.getMeta();
+
+		for (const dep in meta.dependencies) {
+			const depType = meta.dependencies[dep]!;
+			if (depType.prototype instanceof ResourceManager) {
+				this.resources.register(depType as ResourceManagerType<any>);
+			} else if (this.subsystems.register(depType as SubsystemType<any>)) {
+				this.registerSubsystemDependencies(depType as SubsystemType<any>)
+			}
+		}
+	}
+
 	public register<T extends Subsystem<Config> = Subsystem<any>, Config extends SubsystemConfig = any>(subsystem: SubsystemType<T, Config>, config: Config | SubsystemConfigProps<Config> = {}) {
 		assert(this.state.is("constructed"));
 		const meta = subsystem.getMeta();
-		for (const dep in meta.dependencies) {
-			const depType = meta.dependencies[dep]!;
-			if(depType.prototype instanceof ResourceManager)
-				this.resources.register(depType as ResourceManagerType<any>);
-		}
+		this.registerSubsystemDependencies(subsystem);
 		this.subsystems.register(subsystem, config);
 		Engine.LOG_ENABLED && console.log(`Registered subsysten ${meta.name}`);
 	}

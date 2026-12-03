@@ -1,4 +1,5 @@
 import { assert } from "./assert";
+import type { PropertyDecoratorContext } from "./types";
 
 const ARRAY_TYPE = Symbol();
 const RECORD_TYPE = Symbol();
@@ -124,8 +125,6 @@ type DeserializedType<T> =
 	T extends ArrayType<infer U> ? Array<DeserializedType<U>> :
 	T extends (new () => infer U) ? U :
 	never;
-
-type PropertyDecoratorContext<Class, Target> = ClassFieldDecoratorContext<Class, Target> | ClassAccessorDecoratorContext<Class, Target>;
 
 interface SerializableDecorator {
 	<Class extends abstract new () => any>(target: Class, ctx: ClassDecoratorContext<Class>): any;

@@ -26,7 +26,6 @@ export abstract class ResourceManager {
 	public stop(): void | Promise<void> { }
 
 	public async dispose(): Promise<void> {
-		console.log("disposing resources");
 		await Promise.all(this.loaders.values().map(l => {
 			try {
 				l.dispose()

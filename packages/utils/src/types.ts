@@ -25,3 +25,5 @@ export type Widen<T> =
 	T extends ReadonlyArray<infer U> ? ReadonlyArray<Widen<U>> :
 	T extends Array<infer U> ? Array<Widen<U>> :
 	{ [K in keyof T]: Widen<T[K]> };
+	
+export type PropertyDecoratorContext<Class, Target> = ClassFieldDecoratorContext<Class, Target> | ClassAccessorDecoratorContext<Class, Target>;

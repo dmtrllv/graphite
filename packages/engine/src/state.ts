@@ -9,7 +9,7 @@ export const EngineState = StateMachine.create({
 		from: ["initializing"]
 	},
 	starting: {
-		from: ["initialized"]
+		from: ["initialized", "stopped"]
 	},
 	running: {
 		from: ["starting"]
