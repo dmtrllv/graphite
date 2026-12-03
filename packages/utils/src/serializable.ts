@@ -130,7 +130,7 @@ type PropertyDecoratorContext<Class, Target> = ClassFieldDecoratorContext<Class,
 interface SerializableDecorator {
 	<Class extends abstract new () => any>(target: Class, ctx: ClassDecoratorContext<Class>): any;
 	<Class>(type: RecordType<any>): (target: any, ctx: PropertyDecoratorContext<Class, Record<string, any>>) => any;
-	<Class, Target>(type: SerializedType<Target>): (target: any, ctx: PropertyDecoratorContext<Class, Target>) => any;
+	<Class, Target>(type: SerializedType<Target>): (target: any, ctx: PropertyDecoratorContext<Class, Target | null>) => any;
 }
 
 type Schema = Record<string | symbol, SerializedType<any>>;

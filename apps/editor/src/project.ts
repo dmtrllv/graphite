@@ -36,9 +36,14 @@ export class Project {
 		this.engine.register(EditorSubsystem);
 	}
 
-	public async start() {
+	public async initialize() {
 		await this.engine.initialize();
 		await this.engine.start();
+	}
+	
+	public async dispose() {
+		await this.engine.stop();	
+		await this.engine.dispose();
 	}
 }
 

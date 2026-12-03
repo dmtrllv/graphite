@@ -202,5 +202,5 @@ export type IdResolver<T> = (item: T) => string;
 
 interface SyncDecorator {
 	<Target>(id: string | IdResolver<Target>): (target: Target, ctx: ClassDecoratorContext) => any;
-	<Class, Target>(type: SerializedType<Target>, id?: string | IdResolver<Class>): (target: ClassAccessorDecoratorTarget<Class, Target>, ctx: ClassAccessorDecoratorContext) => any;
+	<Class, Target>(type: SerializedType<Target>, id?: string | IdResolver<Class>): (target: ClassAccessorDecoratorTarget<Class, Target | null>, ctx: ClassAccessorDecoratorContext) => any;
 }

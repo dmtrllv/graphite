@@ -5,7 +5,6 @@ import { arrayOf, sync } from "./storage";
 import type { UUID } from "@graphite/utils";
 import { ProjectManagerWindow } from "./windows";
 import { SceneViewportWindow } from "./windows/scene-viewport";
-import { Renderer } from "@graphite/renderer";
 
 @observable
 export class ProjectManager {
@@ -13,6 +12,13 @@ export class ProjectManager {
 
 	@sync(arrayOf(ProjectInfo), "app.saved_projects")
 	private accessor _savedProjects: Readonly<ProjectInfo>[] = [];
+	
+	@sync(String, "app.last_active_project")
+	private accessor _lastActiveProject: UUID | null = null;
+	
+	public get lastActiveProject() {
+		return this._lastActiveProject;
+	};
 
 	public get projects(): Readonly<ProjectInfo>[] {
 		return [...this._savedProjects];
@@ -58,24 +64,38 @@ export class ProjectManager {
 		if (info.id === this._activeProject?.info.id)
 			return this._activeProject;
 
-		const project = new Project(info);
-
 		this.app.windowManager.closeAll(true);
+
+		if (this._activeProject)
+			await this._activeProject.dispose();
+
+		const project = new Project(info);
 
 		const projects = [...this._savedProjects];
 		const index = projects.indexOf(info);
 		projects.splice(index, 1);
 		this._savedProjects = [info, ...projects];
+		this._lastActiveProject = info.id;
 
 		this._activeProject = project;
 
 		document.title = `${info.name} - Graphite`;
 
-		await project.start();
+		await project.initialize();
 
 		this.app.windowManager.open(SceneViewportWindow, { project, docked: true });
 
 		return project;
+	}
+
+	public close() {
+		if (this.activeProject) {
+			this.app.windowManager.closeAll(true);
+			this.activeProject.dispose();
+			this._activeProject = null;
+			this._lastActiveProject = null;
+			this.app.windowManager.open(ProjectManagerWindow, {});
+		}
 	}
 
 	public async create(name: string, load: boolean = true): Promise<boolean> {
@@ -107,11 +127,8 @@ export class ProjectManager {
 			projects.splice(index, 1);
 			this._savedProjects = projects;
 
-			if (this._activeProject?.info === project) {
-				this._activeProject = null
-				//this.app.windowManager.closeAll(GraphEditorWindow, true);
-				this.app.windowManager.open(ProjectManagerWindow, {});
-			}
+			if (this._activeProject?.info === project)
+				this.close();
 
 			return true;
 		}

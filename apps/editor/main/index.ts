@@ -1,7 +1,9 @@
 import { app, BrowserWindow } from "electron";
 import { watch } from "node:fs";
 
+// todo: create ui setting options for these
 app.commandLine.appendSwitch("force_high_performance_gpu");
+app.commandLine.appendSwitch("enable-unsafe-webgpu");
 
 app.whenReady().then(async () => {
 	const win = new BrowserWindow({

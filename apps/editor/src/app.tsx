@@ -7,7 +7,7 @@ import { Workspace } from "./layout/workspace";
 import { Layout, WindowManager } from "./layout";
 import { Menubar, MenuItem, MenuSeparator } from "./menubar/menubar";
 import type { ProjectInfo } from "./project";
-import { ActionManager, OpenProjectSettingsAction } from "./actions";
+import { ActionManager, CloseProjectAction, OpenProjectSettingsAction, OpenSceneViewPortWindow } from "./actions";
 import { ProjectManager } from "./project-manager";
 import { Settings } from "./settings";
 import { useEvent } from "./ui/hooks";
@@ -42,12 +42,9 @@ export class App {
 	public constructor() {
 		this.menubar = this.createMenubar();
 
-		if (this.settings.openLastProject) {
-			const firstProject = this.projectManager.projects[0];
-			if (firstProject) {
-				this.projectManager.load(firstProject.id);
-				return;
-			}
+		if (this.settings.openLastProject && this.projectManager.lastActiveProject) {
+			this.projectManager.load(this.projectManager.lastActiveProject);
+			return;
 		}
 
 		this.windowManager.open(ProjectManagerWindow, {});
@@ -66,15 +63,15 @@ export class App {
 				new MenuItem("Preferences", OpenPreferencesAction),
 				new MenuItem("Settings", OpenSettingsAction),
 				new WithActiveProject(this.projectManager, "Project Settings", OpenProjectSettingsAction),
+				MenuSeparator,
+				new WithActiveProject(this.projectManager, "Close", CloseProjectAction),
 			]),
 			new MenuItem("Edit", [
 				new MenuItem("Undo", () => this.actions.undo()),
 				new MenuItem("Redo", () => this.actions.redo()),
 			]),
 			new MenuItem("View", [
-				new MenuItem("World Graph", () => {
-					//this.projectManager.loadedProject && this.editor.openGraph(this.projectManager.loadedProject.graphs.world);
-				}),
+				new WithActiveProject(this.projectManager, "Scene View", OpenSceneViewPortWindow),
 			]),
 		])
 	}
