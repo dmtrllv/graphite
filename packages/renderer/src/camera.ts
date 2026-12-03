@@ -55,11 +55,14 @@ export class Camera {
 		this._projectionDirty = true;
 	}
 
-	public constructor(fov: number = Math.PI / 3, aspect: number = 1, zNear: number = 0.1, zFar: number = 1000) {
+	public constructor({ fov = Math.PI / 3, aspect = 1, zNear = 0.1, zFar = 10000, position = new Vec3, rotation = new Vec3 }: CameraProps = {}) {
 		this._fov = fov;
 		this._aspect = aspect;
 		this._zNear = zNear;
 		this._zFar = zFar;
+
+		this._position = position;
+		this._rotation = rotation;
 
 		this.updateView();
 		this.updateProjection();
@@ -95,6 +98,15 @@ export class Camera {
 		this._viewProjectionMatrix.multiplyInto(this._projectionMatrix, this._viewMatrix);
 	}
 }
+
+export type CameraProps = {
+	position?: Vec3;
+	rotation?: Vec3;
+	fov?: number;
+	aspect?: number;
+	zNear?: number;
+	zFar?: number;
+};
 
 export class CameraUBO {
 	public readonly camera: Camera;

@@ -44,7 +44,11 @@ export class Engine {
 		this.subsystems.register(subsystem, config);
 	}
 
-	public getSubsystem<T extends Subsystem<any>>(subsystem: SubsystemType<T, any>): T | null {
+	public getSubsystem<T extends Subsystem<any>>(subsystem: SubsystemType<T, any>): T {
+		return this.subsystems.get(subsystem);
+	}
+	
+	public tryGetSubsystem<T extends Subsystem<any>>(subsystem: SubsystemType<T, any>): T | null {
 		return this.subsystems.tryGet(subsystem);
 	}
 

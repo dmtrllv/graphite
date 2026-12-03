@@ -3,7 +3,7 @@ import { Gpu, GpuSemanticsNamespace, wgsl } from "@graphite/gpu";
 import { RendererConfig } from "./config";
 import { RenderView } from "./render-view";
 import type { RenderSurface } from "./render-surface";
-import { Camera, CameraUBO } from "./camera";
+import { Camera, CameraUBO, type CameraProps } from "./camera";
 import { assert } from "@graphite/utils";
 
 @Subsystem.register({
@@ -40,8 +40,8 @@ export class Renderer extends Subsystem<RendererConfig> {
 		this.views.delete(view);
 	}
 
-	public createCamera(fov: number = Math.PI / 3, aspect: number = 1, zNear: number = 0.1, zFar: number = 1000): Camera {
-		const camera = new Camera(fov, aspect, zNear, zFar);
+	public createCamera(props?: CameraProps): Camera {
+		const camera = new Camera(props);
 		const layout = assert.notNull(this._cameraBindGroupLayout);
 		this.cameras.set(camera, new CameraUBO(camera, this.device, layout));
 		return camera;
