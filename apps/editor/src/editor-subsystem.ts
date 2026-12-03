@@ -1,16 +1,10 @@
-import { Schedule, Subsystem, SubsystemConfig, SubsystemContext } from "@graphite/core";
+import { Schedule, Subsystem, SubsystemContext } from "@graphite/core";
 import { observable } from "@graphite/reactive";
-
-@SubsystemConfig.register()
-export class EditorSubsystemConfig extends SubsystemConfig {
-
-}
 
 @observable
 @Subsystem.register({
 	id: "graphite.editor",
-	name: "Graphite editor",
-	config: EditorSubsystemConfig
+	name: "Graphite editor"
 })
 export class EditorSubsystem extends Subsystem {
 	@observable

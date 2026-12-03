@@ -21,11 +21,12 @@ export class ResourceManagers implements ResourceManagerMap {
 			throw new Error(undefined, { cause: errors });
 	}
 
-	public register(type: ResourceManagerType<any>): void {
+	public register<T extends ResourceManager>(type: ResourceManagerType<T>): T {
 		if (!this.resourceManagers.has(type)) {
 			Engine.LOG_ENABLED && console.log(`Registered resource manager ${type.name}`);
 			this.resourceManagers.set(type, new type());
 		}
+		return this.resourceManagers.get(type)! as T;
 	}
 
 	public get<T extends ResourceManager>(type: ResourceManagerType<T>): T {

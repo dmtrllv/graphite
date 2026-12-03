@@ -1,6 +1,6 @@
 import { SubsystemManager } from "./subsystem-manager";
 import { EngineScheduler } from "./scheduler";
-import { Schedule, Subsystem, SubsystemConfig, SubsystemContext, type SubsystemConfigProps, type SubsystemType } from "@graphite/core";
+import { ResourceManager, Schedule, Subsystem, SubsystemConfig, SubsystemContext, type ResourceManagerType, type SubsystemConfigProps, type SubsystemType } from "@graphite/core";
 import { EngineState, type EngineStateType } from "./state";
 import { assert } from "@graphite/utils";
 import { ResourceManagers } from "./resource-managers";
@@ -39,17 +39,17 @@ export class Engine {
 	public register<T extends Subsystem<Config> = Subsystem<any>, Config extends SubsystemConfig = any>(subsystem: SubsystemType<T, Config>, config: Config | SubsystemConfigProps<Config> = {}) {
 		assert(this.state.is("constructed"));
 		const meta = subsystem.getMeta();
-		meta.resources?.forEach(type => this.resources.register(type));
-		Engine.LOG_ENABLED && console.log(`Registered subsysten ${meta.name}`);
+		for (const dep in meta.dependencies) {
+			const depType = meta.dependencies[dep]!;
+			if(depType.prototype instanceof ResourceManager)
+				this.resources.register(depType as ResourceManagerType<any>);
+		}
 		this.subsystems.register(subsystem, config);
+		Engine.LOG_ENABLED && console.log(`Registered subsysten ${meta.name}`);
 	}
 
 	public getSubsystem<T extends Subsystem<any>>(subsystem: SubsystemType<T, any>): T {
 		return this.subsystems.get(subsystem);
-	}
-	
-	public tryGetSubsystem<T extends Subsystem<any>>(subsystem: SubsystemType<T, any>): T | null {
-		return this.subsystems.tryGet(subsystem);
 	}
 
 	public async initialize() {

@@ -1,4 +1,4 @@
-import { Schedule, Subsystem, SubsystemContext } from "@graphite/core";
+import { dependency, Schedule, Subsystem, SubsystemContext } from "@graphite/core";
 import { Gpu, GpuSemanticsNamespace, GpuShader, wgsl } from "@graphite/gpu";
 import { RendererConfig } from "./config";
 import { RenderView } from "./render-view";
@@ -9,14 +9,16 @@ import { assert } from "@graphite/utils";
 @Subsystem.register({
 	id: "graphite.renderer",
 	name: "Graphite Renderer",
-	config: RendererConfig,
-	resources: [Gpu]
+	config: RendererConfig
 })
 export class Renderer extends Subsystem<RendererConfig> {
 	private _device: GPUDevice | null = null;
 	private pipeline: GPURenderPipeline | null = null;
 	private _cameraBindGroupLayout: GPUBindGroupLayout | null = null;
 	private _semantics: GpuSemanticsNamespace<"renderer"> | null = null;
+
+	@dependency(Gpu)
+	private readonly gpu!: Gpu;
 
 	private get device() {
 		return assert.notNull(this._device);
