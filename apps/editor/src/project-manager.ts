@@ -4,6 +4,8 @@ import type { App } from "./app";
 import { arrayOf, sync } from "./storage";
 import type { UUID } from "@graphite/utils";
 import { ProjectManagerWindow } from "./windows";
+import { SceneViewportWindow } from "./windows/scene-viewport";
+import { Renderer } from "@graphite/renderer";
 
 @observable
 export class ProjectManager {
@@ -69,7 +71,9 @@ export class ProjectManager {
 
 		document.title = `${info.name} - Graphite`;
 
-		project.initialize();
+		await project.start();
+
+		this.app.windowManager.open(SceneViewportWindow, { project, docked: true });
 
 		return project;
 	}

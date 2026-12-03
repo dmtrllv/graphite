@@ -24,6 +24,7 @@ export type SubToken = {
 
 export const Schedule = {
 	Initialize: ScheduleToken.create("initialize"),
+	Start: ScheduleToken.create("start"),
 	Update: ScheduleToken.create("update"),
 	Render: ScheduleToken.create("render"),
 	Dispose: ScheduleToken.create("dispose"),

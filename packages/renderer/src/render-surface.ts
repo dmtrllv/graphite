@@ -5,7 +5,7 @@ export abstract class RenderSurface {
 	public abstract get width(): number;
 	public abstract get height(): number;
 
-	public abstract createRenderTarget(): RenderTarget;
+	public abstract createRenderTarget(device: GPUDevice, ): RenderTarget;
 	
 	public dispose() {}
 }
@@ -26,8 +26,8 @@ export class CanvasRenderSurface extends RenderSurface {
 		this.canvas = canvas;
 	}
 
-	public override createRenderTarget(): RenderTarget {
+	public override createRenderTarget(device: GPUDevice): RenderTarget {
 		const ctx = assert.notNull(this.canvas.getContext("webgpu"));
-		return new CanvasRenderTarget(ctx);
+		return new CanvasRenderTarget(device, ctx);
 	}
 }

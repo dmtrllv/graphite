@@ -1,9 +1,11 @@
-
-import { Subsystem, SubsystemContext } from "@graphite/core";
+import { Schedule, Subsystem, SubsystemContext } from "@graphite/core";
 import { Gpu } from "@graphite/gpu";
 import { RendererConfig } from "./config";
 import { RenderView } from "./render-view";
 import type { RenderSurface } from "./render-surface";
+import { Camera, CameraUBO } from "./camera";
+import { assert } from "@graphite/utils";
+import { Vec2 } from "@graphite/math";
 
 @Subsystem.register({
 	id: "graphite.renderer",
@@ -12,16 +14,19 @@ import type { RenderSurface } from "./render-surface";
 	resources: [Gpu]
 })
 export class Renderer extends Subsystem<RendererConfig> {
-	private device!: GPUDevice;
-	private canvas!: HTMLCanvasElement;
-	private context!: GPUCanvasContext;
-	private pipeline!: GPURenderPipeline;
-	private frame: number | undefined;
+	private _device: GPUDevice | null = null;
+	private pipeline: GPURenderPipeline | null = null;
+	private _cameraBindGroupLayout: GPUBindGroupLayout | null = null;
+
+	private get device() {
+		return assert.notNull(this._device);
+	}
 
 	public readonly views = new Set<RenderView>();
+	public readonly cameras = new Map<Camera, CameraUBO>();
 
-	public createView(surface: RenderSurface): RenderView {
-		const view = new RenderView(surface);
+	public createView(surface: RenderSurface, camera: Camera | null = null, size: Vec2 = new Vec2()): RenderView {
+		const view = new RenderView(this.device, surface, camera, size);
 		this.views.add(view);
 		return view;
 	}
@@ -31,46 +36,56 @@ export class Renderer extends Subsystem<RendererConfig> {
 		this.views.delete(view);
 	}
 
+	public createCamera(fov: number = Math.PI / 3, aspect: number = 1, zNear: number = 0.1, zFar: number = 1000): Camera {
+		const camera = new Camera(fov, aspect, zNear, zFar);
+		const layout = assert.notNull(this._cameraBindGroupLayout);
+		this.cameras.set(camera, new CameraUBO(camera, this.device, layout));
+		return camera;
+	}
+
+	public destroyCamera(camera: Camera) {
+		this.views.forEach(v => {
+			if (v.camera === camera)
+				v.camera = null;
+		});
+		this.cameras.delete(camera);
+	}
+
 	public override initialize(ctx: SubsystemContext) {
 		const gpu = ctx.resources.get(Gpu);
 
-		this.device = gpu.device;
-		this.canvas = document.createElement("canvas");
+		this._device = gpu.device;
 
-		this.canvas.style.position = "fixed";
-		this.canvas.style.inset = "0";
-		this.canvas.style.width = "100%";
-		this.canvas.style.height = "100%";
-		this.canvas.style.zIndex = "10000";
-
-		document.body.append(this.canvas);
-
-		const context = this.canvas.getContext("webgpu") as GPUCanvasContext;
-
-		if (!context)
-			throw new Error("Failed to create WebGPU canvas context!");
-
-		this.context = context;
-
-		const format = navigator.gpu.getPreferredCanvasFormat();
-
-		this.context.configure({
-			device: this.device,
-			format,
-			alphaMode: "opaque"
+		this._cameraBindGroupLayout = this._device.createBindGroupLayout({
+			entries: [{
+				binding: 0,
+				visibility: GPUShaderStage.VERTEX,
+				buffer: {
+					type: "uniform"
+				}
+			}]
 		});
 
 		const shader = this.device.createShaderModule({
 			code: `
+				struct CameraUniforms {
+					view: mat4x4f,
+					projection: mat4x4f,
+					viewProjection: mat4x4f,
+				};
+
+				@group(0) @binding(0)
+				var<uniform> camera: CameraUniforms;
+
 				@vertex
 				fn vertexMain(@builtin(vertex_index) index: u32) -> @builtin(position) vec4f {
-					var positions = array<vec2f, 3>(
-						vec2f(0.0, 0.7),
-						vec2f(-0.7, -0.7),
-						vec2f(0.7, -0.7)
+					var positions = array<vec3f, 3>(
+						vec3f(0.0, 0.7, 0.0),
+						vec3f(-0.7, -0.7, 0.0),
+						vec3f(0.7, -0.7, 0.0)
 					);
 
-					return vec4f(positions[index], 0.0, 1.0);
+					return camera.viewProjection * vec4f(positions[index], 1.0);
 				}
 
 				@fragment
@@ -81,7 +96,9 @@ export class Renderer extends Subsystem<RendererConfig> {
 		});
 
 		this.pipeline = this.device.createRenderPipeline({
-			layout: "auto",
+			layout: this._device.createPipelineLayout({
+				bindGroupLayouts: [this._cameraBindGroupLayout]
+			}),
 			vertex: {
 				module: shader,
 				entryPoint: "vertexMain"
@@ -89,58 +106,60 @@ export class Renderer extends Subsystem<RendererConfig> {
 			fragment: {
 				module: shader,
 				entryPoint: "fragmentMain",
-				targets: [{ format }]
+				targets: [{ format: navigator.gpu.getPreferredCanvasFormat() }]
 			},
 			primitive: {
 				topology: "triangle-list"
 			}
 		});
+
+		ctx.scheduler.register(Schedule.Render, this.render);
 	}
 
 	public override start() {
-		this.frame = requestAnimationFrame(this.render);
+
 	}
 
 	public override stop() {
-		if (this.frame !== undefined)
-			cancelAnimationFrame(this.frame);
 
-		this.frame = undefined;
 	}
 
 	public override dispose() {
 		Array.from(this.views.values()).forEach(v => this.destroyView(v));
 		this.views.clear();
-		this.context.unconfigure();
-		this.canvas.remove();
+		Array.from(this.cameras.values());
+		this.cameras.clear();
 	}
 
 	private readonly render = () => {
-		const width = Math.max(1, Math.floor(this.canvas.clientWidth * devicePixelRatio));
-		const height = Math.max(1, Math.floor(this.canvas.clientHeight * devicePixelRatio));
+		if (!this._device)
+			return;
 
-		if (this.canvas.width !== width || this.canvas.height !== height) {
-			this.canvas.width = width;
-			this.canvas.height = height;
-		}
+		this.views.forEach(view => {
+			if (!view.camera)
+				return;
 
-		const encoder = this.device.createCommandEncoder();
+			const ubo = assert.notNull(this.cameras.get(view.camera));
 
-		const pass = encoder.beginRenderPass({
-			colorAttachments: [{
-				view: this.context.getCurrentTexture().createView(),
-				clearValue: { r: 0.08, g: 0.08, b: 0.08, a: 1 },
-				loadOp: "clear",
-				storeOp: "store"
-			}]
+			ubo.update(this.device);
+
+			const encoder = this.device.createCommandEncoder();
+
+			const pass = encoder.beginRenderPass({
+				colorAttachments: [{
+					view: view.target.textureView,
+					clearValue: { r: 0.08, g: 0.08, b: 0.08, a: 1 },
+					loadOp: "clear",
+					storeOp: "store"
+				}]
+			});
+
+			pass.setBindGroup(0, ubo.bindGroup);
+			pass.setPipeline(this.pipeline!);
+			pass.draw(3);
+			pass.end();
+
+			this.device.queue.submit([encoder.finish()]);
 		});
-
-		pass.setPipeline(this.pipeline);
-		pass.draw(3);
-		pass.end();
-
-		this.device.queue.submit([encoder.finish()]);
-
-		this.frame = requestAnimationFrame(this.render);
 	}
 }

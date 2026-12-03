@@ -5,6 +5,7 @@ import { sync } from "./storage";
 import { Engine } from "@graphite/engine";
 import { Subsystem, SubsystemConfig } from "@graphite/core";
 import { Renderer, RendererConfig } from "@graphite/renderer";
+import { EditorSubsystem } from "./editor-subsystem";
 
 @observable
 @serializable
@@ -32,10 +33,12 @@ export class Project {
 			const config = this.settings.subsystems[id]!;
 			this.engine.register(Type, config);
 		}
+		this.engine.register(EditorSubsystem);
 	}
 
-	public initialize() {
-		this.engine.initialize();
+	public async start() {
+		await this.engine.initialize();
+		await this.engine.start();
 	}
 }
 

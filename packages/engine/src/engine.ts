@@ -1,6 +1,6 @@
 import { SubsystemManager } from "./subsystem-manager";
 import { EngineScheduler } from "./scheduler";
-import { Subsystem, SubsystemConfig, SubsystemContext, type SubsystemConfigProps, type SubsystemType } from "@graphite/core";
+import { Schedule, Subsystem, SubsystemConfig, SubsystemContext, type SubsystemConfigProps, type SubsystemType } from "@graphite/core";
 import { EngineState, type EngineStateType } from "./state";
 import { assert } from "@graphite/utils";
 import { ResourceManagers } from "./resource-managers";
@@ -21,7 +21,7 @@ export class Engine {
 		return [];
 	}
 
-	public constructor() {}
+	public constructor() { }
 
 	private readonly transition = async <T>(start: EngineStateType, end: EngineStateType, callback: () => any): Promise<T> => {
 		try {
@@ -44,29 +44,37 @@ export class Engine {
 		this.subsystems.register(subsystem, config);
 	}
 
+	public getSubsystem<T extends Subsystem<any>>(subsystem: SubsystemType<T, any>): T | null {
+		return this.subsystems.tryGet(subsystem);
+	}
+
 	public async initialize() {
-		return this.transition("initializing", "initialized", async () => {
+		await this.transition("initializing", "initialized", async () => {
 			await this.resources.initialize();
-			await this.subsystems.initialize(new SubsystemContext(this.scheduler, this.resources));
+			await this.subsystems.initialize(new SubsystemContext(this.subsystems, this.scheduler, this.resources));
 		});
+		await this.scheduler.execute(Schedule.Initialize);
 	}
 
 	public async start() {
-		return this.transition("starting", "running", async () => {
+		await this.transition("starting", "running", async () => {
 			await this.resources.start();
 			await this.subsystems.start();
 		});
+		await this.scheduler.start();
 	}
 
 	public async stop() {
-		return this.transition("stopping", "stopped", async () => {
+		await this.scheduler.stop();
+		await this.transition("stopping", "stopped", async () => {
 			await this.subsystems.stop()
 			await this.resources.stop();
 		});
 	}
 
-	public dispose() {
-		return this.transition("disposing", "disposed", async () => {
+	public async dispose() {
+		await this.scheduler.execute(Schedule.Dispose);
+		await this.transition("disposing", "disposed", async () => {
 			await this.subsystems.dispose();
 			await this.resources.dispose();
 		});

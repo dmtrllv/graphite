@@ -9,7 +9,8 @@
 		"@graphite/core": "0.0.1",
 		"@graphite/utils": "0.0.1",
 		"@graphite/gpu": "0.0.1",
-		"@graphite/reactive": "0.0.1"
+		"@graphite/reactive": "0.0.1",
+		"@graphite/math": "0.0.1"
 	},
 	"exports": {
 		".": {

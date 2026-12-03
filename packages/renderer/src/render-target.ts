@@ -1,18 +1,23 @@
 export abstract class RenderTarget {
-	public abstract get view(): GPUTextureView;
-	
-	public dispose() {}
+	public constructor(device: GPUDevice) { }
+	public abstract get textureView(): GPUTextureView;
+	public dispose() { }
 }
 
 export class CanvasRenderTarget extends RenderTarget {
 	public readonly ctx: GPUCanvasContext;
-	
-	public constructor(ctx: GPUCanvasContext) {
-		super()
+
+	public constructor(device: GPUDevice, ctx: GPUCanvasContext) {
+		super(device);
 		this.ctx = ctx;
+		this.ctx.configure({
+			device: device,
+			format: navigator.gpu.getPreferredCanvasFormat(),
+			alphaMode: "opaque"
+		});
 	}
 
-	public override get view(): GPUTextureView {
+	public override get textureView(): GPUTextureView {
 		return this.ctx.getCurrentTexture().createView();
 	}
 

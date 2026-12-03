@@ -27,7 +27,11 @@ export class SubsystemManager {
 	}
 
 	public get<T extends Subsystem>(type: SubsystemType): T {
-		return assert.notNull(this.subsystems.get(type)) as T;
+		return assert.notNull(this.tryGet(type)) as T;
+	}
+
+	public tryGet<T extends Subsystem>(type: SubsystemType): T | null {
+		return this.subsystems.get(type) as T || null;
 	}
 
 	public initialize(ctx: SubsystemContext) {
