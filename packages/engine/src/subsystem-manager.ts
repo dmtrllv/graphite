@@ -3,19 +3,19 @@ import { assert, capitalize } from "@graphite/utils";
 import { Engine } from "./engine";
 
 export class SubsystemManager {
-	private readonly subsystems = new Map<SubsystemType, Subsystem<any> | null>();
-	private readonly registeredSubsystems = new Map<SubsystemType, SubsystemConfig | SubsystemConfigProps<any> | null>();
-	private readonly registeredSubsystemsOrder = new Set<SubsystemType>();
+	private readonly subsystems = new Map<SubsystemType<any, any>, Subsystem<any> | null>();
+	private readonly registeredSubsystems = new Map<SubsystemType<any, any>, SubsystemConfig | SubsystemConfigProps<any> | null>();
+	private readonly registeredSubsystemsOrder = new Set<SubsystemType<any, any>>();
 
 	private async forwardCall<K extends keyof ISubsystem>(reverse: boolean, key: K, ...args: ISubsystem[K] extends (...args: infer Args) => any ? Args : []): Promise<void> {
 		const entries = Array.from(this.subsystems.entries());
-		if(reverse)
+		if (reverse)
 			entries.reverse();
 
 		for (const [type, subsystem] of entries) {
 			if (subsystem === null)
 				throw new Error(`Subsystem ${type.getMeta().name} is not configured!`);
-			
+
 			const k = key === "initialize" ? "initialing" : (key + "ing");
 			Engine.LOG_ENABLED && console.log(`${capitalize(k)} subsystem ${subsystem.type.getMeta().name}`);
 			await (subsystem as any)[key](...args);
@@ -33,15 +33,17 @@ export class SubsystemManager {
 			return true;
 		}
 
-		if (!this.registeredSubsystemsOrder.has(subsystem))
+		if (!this.registeredSubsystemsOrder.has(subsystem)) {
+			Engine.LOG_ENABLED && console.log(`Registered subsysten ${subsystem.getMeta().name}`);
 			this.registeredSubsystemsOrder.add(subsystem);
+		}
 
 		this.registeredSubsystems.set(subsystem, config);
 
 		return true;
 	}
 
-	public get<T extends Subsystem<any>>(type: SubsystemType): T {
+	public get<T extends Subsystem<any>>(type: SubsystemType<any, any>): T {
 		return assert.notNull(this.subsystems.get(type)) as T;
 	}
 
@@ -51,11 +53,11 @@ export class SubsystemManager {
 		return this.forwardCall(false, "initialize", ctx);
 	}
 
-	private createSubsystem(ctx: SubsystemContext, type: SubsystemType): Subsystem<any> {
+	private createSubsystem(ctx: SubsystemContext, type: SubsystemType<any, any>): Subsystem<any> {
 		if (this.subsystems.has(type))
 			return this.subsystems.get(type)!;
 
-		const seen = new Set<SubsystemType | ResourceManagerType<any>>();
+		const seen = new Set<SubsystemType<any, any> | ResourceManagerType<any>>();
 
 		const hasCycle = (deps: Readonly<SubsystemDependencies>) => {
 			for (const t in deps) {
@@ -68,7 +70,7 @@ export class SubsystemManager {
 					return true;
 
 				if (depType.prototype instanceof Subsystem) {
-					const meta = (depType as SubsystemType).getMeta();
+					const meta = (depType as SubsystemType<any, any>).getMeta();
 					return hasCycle(meta.dependencies);
 				}
 
@@ -87,15 +89,15 @@ export class SubsystemManager {
 		for (const dep in meta.dependencies) {
 			const depType = meta.dependencies[dep]!;
 			if (depType.prototype instanceof Subsystem) {
-				dependencies[dep] = this.createSubsystem(ctx, depType as SubsystemType);
+				dependencies[dep] = this.createSubsystem(ctx, depType as SubsystemType<any, any>);
 			} else {
 				dependencies[dep] = ctx.resources.get(depType as ResourceManagerType<any>);
 			}
 		}
 		const config = this.registeredSubsystems.get(type) || {};
 		const c = config instanceof SubsystemConfig ? config : meta.config.create(config);
-		
-		return Object.assign(new type(c), dependencies);
+
+		return type.create(c, dependencies);
 	}
 
 	public start() {

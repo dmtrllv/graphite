@@ -1,4 +1,3 @@
-import { Vec2, type ReadonlyVec2 } from "@graphite/math";
 import type { Camera } from "./camera";
 import type { RenderSurface } from "./render-surface";
 import type { RenderTarget } from "./render-target";

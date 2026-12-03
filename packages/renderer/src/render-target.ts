@@ -1,5 +1,5 @@
 export abstract class RenderTarget {
-	public constructor(device: GPUDevice) { }
+	public constructor(_device: GPUDevice) { }
 	public abstract get textureView(): GPUTextureView;
 	public dispose() { }
 }

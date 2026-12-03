@@ -18,11 +18,21 @@ export abstract class Subsystem<T extends SubsystemConfig = SubsystemConfig> imp
 		});
 	};
 
-	public static readonly dependency = <Class extends Subsystem<any>, Target extends Subsystem<any> | ResourceManager>(type: new (...args: any[]) => Target) => (target: undefined, ctx: ClassFieldDecoratorContext<Class, Target>) => {
+	public static readonly dependency = <Class extends Subsystem<any>, Target extends Subsystem<any> | ResourceManager>(type: new (...args: any[]) => Target) => (_: undefined, ctx: ClassFieldDecoratorContext<Class, Target>) => {
 		if (!ctx.metadata[DEPENDENCIES])
 			ctx.metadata[DEPENDENCIES] = {};
 		const dependencies = ctx.metadata[DEPENDENCIES] as SubsystemDependencies;
 		dependencies[ctx.name] = type;
+		ctx.addInitializer(function(this: any){
+			this[ctx.name] = this.constructor[DEPENDENCIES]?.[ctx.name];
+		});
+	};
+
+	public static create<T extends Subsystem<C>, C extends SubsystemConfig>(this: SubsystemType<T, C>, config: C, dependencies: SubsystemDependencies) {
+		Object.assign(this, { [DEPENDENCIES]: dependencies });
+		const subsystem = new this(config, dependencies);
+		delete (this as any)[DEPENDENCIES];
+		return subsystem;
 	};
 
 	public static getById(id: string): SubsystemType<any, any> | undefined {
@@ -33,8 +43,8 @@ export abstract class Subsystem<T extends SubsystemConfig = SubsystemConfig> imp
 		return new Set(REGISTRY.keys());
 	}
 
-	public static getMeta<T extends Subsystem<any>>(this: SubsystemType<T, any>): SubsystemMeta<T> {
-		return assert.notNull(REGISTRY.get(this), `Subsystem ${this.name} is not registered!`) as SubsystemMeta<T>;
+	public static getMeta<T extends SubsystemType<any, any>>(this: T): SubsystemMeta<InstanceType<T>> {
+		return assert.notNull(REGISTRY.get(this as any), `Subsystem ${this.name} is not registered!`) as SubsystemMeta<InstanceType<T>>;
 	}
 
 	public readonly config: T;
@@ -43,8 +53,9 @@ export abstract class Subsystem<T extends SubsystemConfig = SubsystemConfig> imp
 		return this.constructor as any;
 	}
 
-	public constructor(config: T) {
+	public constructor(config: T, dependencies: SubsystemDependencies) {
 		this.config = config;
+		(this as any)[DEPENDENCIES] = dependencies;
 	}
 
 	public initialize(_context: SubsystemContext) { }
@@ -62,10 +73,11 @@ export interface ISubsystem {
 	dispose(): void | Promise<void>;
 }
 
-export interface SubsystemType<T extends Subsystem<Config> = Subsystem<any>, Config extends SubsystemConfig = any> {
-	new(config: Config): T;
+export interface SubsystemType<T extends Subsystem<any>, Config extends SubsystemConfig> {
+	new(config: Config, dependencies: SubsystemDependencies): T;
 	getAll(): Set<SubsystemType<any, any>>;
 	getMeta<T extends Subsystem<any>>(this: SubsystemType<T, any>): SubsystemMeta<T>;
+	create(config: Config, dependencies: SubsystemDependencies): T;
 }
 export type InferSubsystemConfigType<T extends Subsystem<any>> = T extends Subsystem<infer S> ? SubsystemConfigType<S> : never;
 

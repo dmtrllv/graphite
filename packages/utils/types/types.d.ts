@@ -11,3 +11,4 @@ export type IfEquals<T, U, Y = unknown, N = never> = (<G>() => G extends T ? 1 :
 export type Widen<T> = T extends number ? number : T extends string ? string : T extends boolean ? boolean : T extends bigint ? bigint : T extends ReadonlyArray<infer U> ? ReadonlyArray<Widen<U>> : T extends Array<infer U> ? Array<Widen<U>> : {
     [K in keyof T]: Widen<T[K]>;
 };
+export type PropertyDecoratorContext<Class, Target> = ClassFieldDecoratorContext<Class, Target> | ClassAccessorDecoratorContext<Class, Target>;

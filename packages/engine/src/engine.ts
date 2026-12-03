@@ -16,9 +16,8 @@ export class Engine {
 	private readonly scheduler = new EngineScheduler();
 
 	public get errors(): any[] {
-		if (this.state.is("errored")) {
+		if (this.state.is("errored"))
 			return this.state.errors;
-		}
 		return [];
 	}
 
@@ -47,18 +46,16 @@ export class Engine {
 			const depType = meta.dependencies[dep]!;
 			if (depType.prototype instanceof ResourceManager) {
 				this.resources.register(depType as ResourceManagerType<any>);
-			} else if (this.subsystems.register(depType as SubsystemType<any>)) {
-				this.registerSubsystemDependencies(depType as SubsystemType<any>)
+			} else if (this.subsystems.register(depType as SubsystemType<any, any>)) {
+				this.registerSubsystemDependencies(depType as SubsystemType<any, any>)
 			}
 		}
 	}
 
 	public register<T extends Subsystem<Config> = Subsystem<any>, Config extends SubsystemConfig = any>(subsystem: SubsystemType<T, Config>, config: Config | SubsystemConfigProps<Config> = {}) {
 		assert(this.state.is("constructed"));
-		const meta = subsystem.getMeta();
 		this.registerSubsystemDependencies(subsystem);
 		this.subsystems.register(subsystem, config);
-		Engine.LOG_ENABLED && console.log(`Registered subsysten ${meta.name}`);
 	}
 
 	public getSubsystem<T extends Subsystem<any>>(subsystem: SubsystemType<T, any>): T {

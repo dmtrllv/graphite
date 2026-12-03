@@ -14,11 +14,15 @@
 	},
 	"devDependencies": {
 		"@tsconfig/strictest": "^2.0.9",
-		"typescript": "^7.0.2"
+		"typescript": "^7.0.2",
+		"@webgpu/types": "^0.1.74"
 	},
 	"exports": {
 		".": {
 			"import": "./src/index.ts"
+		},
+		"./shaders": {
+			"imports": "./src/shader-exports.ts"
 		}
 	}
 }

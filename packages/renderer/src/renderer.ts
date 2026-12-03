@@ -1,10 +1,11 @@
 import { dependency, Schedule, Subsystem, SubsystemContext } from "@graphite/core";
-import { Gpu, GpuSemanticsNamespace, GpuShader, wgsl } from "@graphite/gpu";
+import { Gpu, GpuShader, wgsl } from "@graphite/gpu";
 import { RendererConfig } from "./config";
 import { RenderView } from "./render-view";
 import type { RenderSurface } from "./render-surface";
 import { Camera, CameraUBO, type CameraProps } from "./camera";
 import { assert } from "@graphite/utils";
+import { TestShader } from "./shader-exports";
 
 @Subsystem.register({
 	id: "graphite.renderer",
@@ -12,27 +13,30 @@ import { assert } from "@graphite/utils";
 	config: RendererConfig
 })
 export class Renderer extends Subsystem<RendererConfig> {
-	private _device: GPUDevice | null = null;
 	private pipeline: GPURenderPipeline | null = null;
-	private _cameraBindGroupLayout: GPUBindGroupLayout | null = null;
-	private _semantics: GpuSemanticsNamespace<"renderer"> | null = null;
 
 	@dependency(Gpu)
 	private readonly gpu!: Gpu;
 
-	private get device() {
-		return assert.notNull(this._device);
-	}
+	public semantics = this.gpu.semantics.register("renderer");
+	public frameSemantics = this.semantics.register("frame");
+	public objectSemantics = this.semantics.register("object");
 
-	public get semantics() {
-		return assert.notNull(this._semantics);
-	}
+	private cameraBindGroupLayout: GPUBindGroupLayout = this.gpu.device.createBindGroupLayout({
+		entries: [{
+			binding: 0,
+			visibility: GPUShaderStage.VERTEX,
+			buffer: {
+				type: "uniform"
+			}
+		}]
+	});
 
 	public readonly views = new Set<RenderView>();
 	public readonly cameras = new Map<Camera, CameraUBO>();
 
 	public createView(surface: RenderSurface, camera: Camera | null = null): RenderView {
-		const view = new RenderView(this.device, surface, camera);
+		const view = new RenderView(this.gpu.device, surface, camera);
 		this.views.add(view);
 		return view;
 	}
@@ -44,8 +48,8 @@ export class Renderer extends Subsystem<RendererConfig> {
 
 	public createCamera(props?: CameraProps): Camera {
 		const camera = new Camera(props);
-		const layout = assert.notNull(this._cameraBindGroupLayout);
-		this.cameras.set(camera, new CameraUBO(camera, this.device, layout));
+		const layout = assert.notNull(this.cameraBindGroupLayout);
+		this.cameras.set(camera, new CameraUBO(camera, this.gpu.device, layout));
 		return camera;
 	}
 
@@ -58,32 +62,19 @@ export class Renderer extends Subsystem<RendererConfig> {
 	}
 
 	public override async initialize(ctx: SubsystemContext) {
-		const shader = await this.gpu.load(GpuShader, "test", TEST_SHADER);
+		const shader = await this.gpu.load(GpuShader, "test", TestShader);
 
-		this._device = this.gpu.device;
-		this._semantics = this.gpu.semantics.register("renderer");
+		const device = this.gpu.device;
 
-		const frameSemantics = this._semantics.register("frame");
-
-		frameSemantics.register("camera", wgsl.struct({
+		this.frameSemantics.register("camera", wgsl.struct({
 			view: wgsl.mat(4, 4),
 			projection: wgsl.mat(4, 4),
 			viewProjection: wgsl.mat(4, 4),
 		}));
 
-		this._cameraBindGroupLayout = this._device.createBindGroupLayout({
-			entries: [{
-				binding: 0,
-				visibility: GPUShaderStage.VERTEX,
-				buffer: {
-					type: "uniform"
-				}
-			}]
-		});
-
-		this.pipeline = this.device.createRenderPipeline({
-			layout: this._device.createPipelineLayout({
-				bindGroupLayouts: [this._cameraBindGroupLayout]
+		this.pipeline = device.createRenderPipeline({
+			layout: device.createPipelineLayout({
+				bindGroupLayouts: [this.cameraBindGroupLayout]
 			}),
 			vertex: {
 				module: shader.module,
@@ -102,14 +93,6 @@ export class Renderer extends Subsystem<RendererConfig> {
 		ctx.scheduler.register(Schedule.Render, this.render);
 	}
 
-	public override start() {
-
-	}
-
-	public override stop() {
-
-	}
-
 	public override dispose() {
 		Array.from(this.views.values()).forEach(v => this.destroyView(v));
 		this.views.clear();
@@ -118,8 +101,7 @@ export class Renderer extends Subsystem<RendererConfig> {
 	}
 
 	private readonly render = () => {
-		if (!this._device)
-			return;
+		const device = this.gpu.device;
 
 		this.views.forEach(view => {
 			if (!view.camera)
@@ -129,9 +111,9 @@ export class Renderer extends Subsystem<RendererConfig> {
 
 			const ubo = assert.notNull(this.cameras.get(view.camera));
 
-			ubo.update(this.device);
+			ubo.update(device);
 
-			const encoder = this.device.createCommandEncoder();
+			const encoder = device.createCommandEncoder();
 
 			const pass = encoder.beginRenderPass({
 				colorAttachments: [{
@@ -147,35 +129,7 @@ export class Renderer extends Subsystem<RendererConfig> {
 			pass.draw(4);
 			pass.end();
 
-			this.device.queue.submit([encoder.finish()]);
+			device.queue.submit([encoder.finish()]);
 		});
 	}
 }
-
-
-const TEST_SHADER = `
-struct CameraUniforms {
-	view: mat4x4f,
-	projection: mat4x4f,
-	viewProjection: mat4x4f,
-};
-
-// todo @bind(renderer.frame.camera)
-@group(0) @binding(0)
-var<uniform> camera: CameraUniforms;
-@vertex
-fn vertexMain(@builtin(vertex_index) index: u32) -> @builtin(position) vec4f {
-	var positions = array<vec3f, 4>(
-		vec3f(-1, 1, 0.0),
-		vec3f(-1, -1, 0.0),
-		vec3f(1, 1, 0.0),
-		vec3f(1, -1, 0.0),
-	);
-	return camera.viewProjection * vec4f(positions[index], 1.0);
-}
-
-@fragment
-fn fragmentMain() -> @location(0) vec4f {
-	return vec4f(0.7, 0.6, 0.5, 1.0);
-}
-`;

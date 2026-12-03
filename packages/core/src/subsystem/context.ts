@@ -15,5 +15,5 @@ export class SubsystemContext {
 }
 
 export interface SubsystemMap {
-	get<T extends Subsystem<any>>(type: SubsystemType<T>): T;
+	get<T extends Subsystem<any>>(type: SubsystemType<T, any>): T;
 };
