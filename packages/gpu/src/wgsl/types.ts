@@ -51,7 +51,7 @@ const createType = <const Type extends string, Props extends {}>(type: Type, byt
 function vec<Count extends 2 | 3 | 4>(count: Count): WgslVec<DefaultScalar, Count>;
 function vec<Count extends 2 | 3 | 4, T extends WgslPrimitive>(count: Count, { type, bytes }: T): WgslVec<T, Count>;
 function vec<Count extends 2 | 3 | 4>(count: Count, { type, bytes }: WgslPrimitive = primitives.f32): WgslVec<WgslPrimitive, Count> {
-	return createType(`vec2<${type}>`, bytes * count, { items: count }) as WgslVec<WgslPrimitive, Count>;
+	return createType(`vec${count}<${type}>`, bytes * count, { items: count }) as WgslVec<WgslPrimitive, Count>;
 }
 
 function vec2(): WgslVec2<DefaultScalar>;

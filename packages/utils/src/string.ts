@@ -15,3 +15,8 @@ export const isAlphaNumeric = (str: string) => str.split("").every(c => {
 	const code = c.toLowerCase().charCodeAt(0);
 	return (code >= 97 && code <= 122) || (code >= 48 && code <= 57);
 });
+
+export const isNumeric = (str: string) => str.split("").every(c => {
+	const code = c.toLowerCase().charCodeAt(0);
+	return (code >= 48 && code <= 57);
+});

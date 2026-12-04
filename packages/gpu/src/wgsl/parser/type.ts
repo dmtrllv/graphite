@@ -1,3 +1,4 @@
+import { isNumeric } from "@graphite/utils";
 import type { SourceIter } from "./iter";
 
 export type ParsedWgslType = {
@@ -12,8 +13,8 @@ export const parseWgslType = (iter: SourceIter): ParsedWgslType => {
 	if (iter.nextIf("<")) {
 		do {
 			const c = iter.peek();
-			if (c && c >= "0" && c <= "9")
-				generics.push(Number(iter.collectWhile(c => c >= "0" && c <= "9")));
+			if (c && isNumeric(c))
+				generics.push(Number(iter.collectWhile(isNumeric)));
 			else
 				generics.push(parseWgslType(iter));
 		} while (iter.nextIf(","));
