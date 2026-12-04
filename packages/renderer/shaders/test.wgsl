@@ -1,12 +1,18 @@
+struct Test {
+	a: array<f32, 10>,
+}
+
 struct CameraUniforms {
-	view: mat4x4f,
+	view: mat4x4<f32>,
 	projection: mat4x4f,
 	viewProjection: mat4x4f,
 };
 
-// todo @bind(renderer.frame.camera)
+// todo 
+//@bind(renderer.frame.camera)
 @group(0) @binding(0)
 var<uniform> camera: CameraUniforms;
+
 @vertex
 fn vertexMain(@builtin(vertex_index) index: u32) -> @builtin(position) vec4f {
 	var positions = array<vec3f, 4>(

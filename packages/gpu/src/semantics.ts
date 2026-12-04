@@ -1,4 +1,4 @@
-import type { WgslStruct } from "./types";
+import type { WgslStruct } from "./wgsl/types";
 
 export type GpuSemanticId<Namespace extends string = string, Group extends string = string, Name extends string = string> = `${Namespace}.${Group}.${Name}`;
 

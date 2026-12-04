@@ -7,7 +7,7 @@ import { ResourceManagers } from "./resource-managers";
 import { Time } from "./time";
 
 export class Engine {
-	public static readonly LOG_ENABLED: boolean = true;
+	public static readonly LOG_ENABLED: boolean = false;
 
 	private readonly state = new EngineState("constructed");
 
