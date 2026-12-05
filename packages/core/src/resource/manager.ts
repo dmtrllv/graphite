@@ -9,6 +9,7 @@ export abstract class ResourceManager {
 			if (!ResourceManager.loaders.has(this))
 				ResourceManager.loaders.set(this, new Map());
 			ResourceManager.loaders.get(this)!.set(resourceType, loaderType);
+			resourceType.registerLoader(loaderType);
 		};
 	}
 
@@ -40,7 +41,7 @@ export abstract class ResourceManager {
 	}
 
 	public async destroy<T extends Resource<any>>(resource: T): Promise<void> {
-		await this.loaders.get(resource.loader)?.unload(resource);
+		await this.loaders.get(resource.type)?.unload(resource);
 		await resource.dispose();
 	}
 }

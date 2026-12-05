@@ -1,28 +1,31 @@
-import type { WgslType } from "../types";
 import type { SourceIter } from "./iter";
+import { parseWgslMeta, type ParsedWgslMeta } from "./meta";
 import { parseWgslType, type ParsedWgslType } from "./type";
 
-export const parseWgslFunction = (iter: SourceIter): ParsedWgslFunctionDescription => {
-	iter.expect("fn");
+export const parseWgslFunction = (iter: SourceIter, fnMeta: ParsedWgslMeta[]): ParsedWgslFunctionDescription => {
 	const name = iter.parseIdent();
 	iter.expect("(");
 	const args: ParsedWgslArgumentDescription[] = [];
-	if (!iter.nextIf(")")) do {
-		const meta: ParsedWgslMeta[] = [];
-		while (iter.nextIf("@"))
-			meta.push(parseWgslMeta(iter));
+	if (!iter.nextIf(")")) {
+		do {
+			const meta: ParsedWgslMeta[] = [];
 
-		const name = iter.parseIdent();
-		iter.expect(":");
-		const type = parseWgslType(iter);
+			while (iter.nextIf("@"))
+				meta.push(parseWgslMeta(iter));
+			
 
-		args.push({
-			name,
-			meta,
-			type
-		})
+			const name = iter.parseIdent();
+			iter.expect(":");
+			const type = parseWgslType(iter);
+			args.push({
+				name,
+				meta,
+				type
+			})
+		} while (iter.nextIf(","));
+		iter.expect(")");
+	}
 
-	} while (iter.nextIf(","));
 	let returnType: ParsedWgslType | null = null;
 	const returnMeta: ParsedWgslMeta[] = [];
 	if (iter.nextIf("->")) {
@@ -30,7 +33,19 @@ export const parseWgslFunction = (iter: SourceIter): ParsedWgslFunctionDescripti
 			returnMeta.push(parseWgslMeta(iter));
 		returnType = parseWgslType(iter);
 	}
+	let scope = 1;
+	iter.expect("{");
+	while (!iter.ended && scope > 0) {
+		if (iter.nextIf("}"))
+			scope--;
+		else if (iter.nextIf("{"))
+			scope++;
+		else
+			iter.next();
+	}
+
 	return {
+		meta: fnMeta,
 		name,
 		args,
 		returnMeta,
@@ -38,26 +53,8 @@ export const parseWgslFunction = (iter: SourceIter): ParsedWgslFunctionDescripti
 	}
 };
 
-const parseWgslMeta = (iter: SourceIter): ParsedWgslMeta => {
-	const name = iter.parseIdent();
-	const args: string[] = [];
-	if (iter.nextIf("(")) do {
-		args.push(iter.collectWhile(c => c !== "," && c !== ")"));
-	} while (iter.nextIf(","));
-	iter.expect(")");
-
-	return {
-		name,
-		args,
-	};
-};
-
-export type ParsedWgslMeta = {
-	readonly name: string;
-	readonly args: string[];
-};
-
 export type ParsedWgslFunctionDescription = {
+	readonly meta: ParsedWgslMeta[];
 	readonly name: string;
 	readonly args: ParsedWgslArgumentDescription[];
 	readonly returnMeta: ParsedWgslMeta[];

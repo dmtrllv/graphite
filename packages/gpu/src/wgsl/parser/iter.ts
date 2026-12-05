@@ -89,14 +89,14 @@ export class SourceIter {
 	public expect(str: string) {
 		this.skipWhitespaceAndComments();
 		if (!this.nextIf(str))
-			throw new Error(`Expected ${str} but got ${this.source.substring(this._nextPtr, this._nextPtr + str.length)}!`);
+			throw new Error(`Expected ${str} but got ${this.source.substring(this._nextPtr, this._nextPtr + str.length + 5)}...!`);
 	}
 
 	public parseIdent() {
 		this.skipWhitespaceAndComments();
 		let start = this._nextPtr;
 		let c = this.source[this._nextPtr];
-		if (!c || (c !== '_' && !isAlpha(c)))
+		if (c === undefined || (c !== '_' && !isAlpha(c)))
 			return "";
 		this._nextPtr++;
 		while (c = this.source[this._nextPtr]) {

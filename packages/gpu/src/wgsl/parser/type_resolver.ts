@@ -1,12 +1,18 @@
 import { type WgslStruct, type WgslType, wgsl, type WgslStructSchema, type WgslMatrix, type WgslMatrixPrimitive, type WgslPrimitive, type WgslVec } from "../types";
+import type { ParsedWgslMeta } from "./meta";
 import type { ParsedWgslStructProps } from "./struct";
 import { isParsedWgslType, type ParsedWgslType } from "./type";
 
 export type ResolvedWgslTypes = Record<string, WgslType>;
 
-export type ParsedWgslTypes = Record<string, ParsedWgslStructProps>;
+export type ParsedWgslStruct = {
+	meta: ParsedWgslMeta[];
+	props: ParsedWgslStructProps;
+};
 
-export const resolveType = (parsedTypes: ParsedWgslTypes, resolvedTypes: ResolvedWgslTypes, { name, generics }: ParsedWgslType): WgslType | null => {
+export type ParsedWgslStructs = Record<string, ParsedWgslStruct>;
+
+export const resolveType = (parsedTypes: ParsedWgslStructs, resolvedTypes: ResolvedWgslTypes, { name, generics }: ParsedWgslType): WgslType | null => {
 	if (name in wgsl.primitives)
 		return wgsl.primitives[name as keyof typeof wgsl.primitives]!;
 
@@ -43,11 +49,11 @@ export const resolveType = (parsedTypes: ParsedWgslTypes, resolvedTypes: Resolve
 	return null;
 };
 
-export const resolveWgslStruct = (parsedTypes: ParsedWgslTypes, resolvedTypes: ResolvedWgslTypes, name: string, props: Record<string, ParsedWgslType>): WgslStruct<string> => {
+export const resolveWgslStruct = (parsedTypes: ParsedWgslStructs, resolvedTypes: ResolvedWgslTypes, name: string, struct: ParsedWgslStruct): WgslStruct<string> => {
 	const schema: WgslStructSchema = {};
 
-	for (const p in props) {
-		const type = resolveType(parsedTypes, resolvedTypes, props[p]!);
+	for (const p in struct.props) {
+		const type = resolveType(parsedTypes, resolvedTypes, struct.props[p]!);
 		if (!type) {
 			console.log(`Could not resolve type for ${name}.${p}!`);
 			continue;

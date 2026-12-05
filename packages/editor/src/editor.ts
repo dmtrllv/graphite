@@ -1,6 +1,7 @@
 import { Engine } from "@graphite/engine";
 import type { Project } from "./project";
 import { SceneViewport } from "./subsystems";
+import { AssetsManager } from "./assets";
 
 export class Editor {
 	public readonly project: Project;
@@ -8,8 +9,10 @@ export class Editor {
 
 	public constructor(project: Project) {
 		this.project = project;
-		this.engine = new Engine();
-		this.engine.register(SceneViewport);
+		this.engine = new Engine({
+			subsystems: [SceneViewport],
+			resources: [AssetsManager]
+		});
 	}
 
 	public async initialize() {
@@ -23,7 +26,7 @@ export class Editor {
 	public async stop() {
 		await this.engine.stop();
 	}
-	
+
 	public async dispose() {
 		await this.engine.dispose();
 	}

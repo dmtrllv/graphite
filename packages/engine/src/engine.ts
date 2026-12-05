@@ -21,8 +21,12 @@ export class Engine {
 		return [];
 	}
 
-	public constructor() {
+	public constructor(config: EngineConfig = {}) {
 		this.subsystems.register(Time);
+		if(config.resources)
+			this.registerResourceManagers(...config.resources);
+		if(config.subsystems)
+			config.subsystems.map(s => this.register(s));
 	}
 
 	private readonly transition = async <T>(start: EngineStateType, end: EngineStateType, callback: () => any): Promise<T> => {
@@ -56,6 +60,10 @@ export class Engine {
 		assert(this.state.is("constructed"));
 		this.registerSubsystemDependencies(subsystem);
 		this.subsystems.register(subsystem, config);
+	}
+
+	public registerResourceManagers(...types: ResourceManagerType<any>[]) {
+		types.map(t => this.resources.register(t));
 	}
 
 	public getSubsystem<T extends Subsystem<any>>(subsystem: SubsystemType<T, any>): T {
@@ -94,3 +102,8 @@ export class Engine {
 		});
 	}
 }
+
+export type EngineConfig = {
+	subsystems?: SubsystemType<any, SubsystemConfig>[];
+	resources?: ResourceManagerType<any>[];
+};

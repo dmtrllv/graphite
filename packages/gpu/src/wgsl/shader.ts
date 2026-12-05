@@ -1,21 +1,19 @@
 import { Resource, ResourceLoader } from "@graphite/core";
-import { Gpu } from "./gpu";
-import { parseWgslSource, type GpuShaderDescription } from "./wgsl";
+import { Gpu } from "../gpu";
+import type { GpuShaderDescription } from "./description";
 
 class GpuShaderLoader extends ResourceLoader<Gpu, GpuShader> {
 	private readonly shaders = new Map<string, GpuShader>();
 
-	override load(id: string, source?: string) {
-		if (!this.shaders.has(id)) {
-			if (!source)
-				throw new Error(`Shader is not loaded an no source is provided!`);
-			const description = parseWgslSource(source);
-			console.log(description);
-			const module = this.manager.device.createShaderModule({ code: source });
-			const shader = new GpuShader(id, module, description);
-			this.shaders.set(id, shader);
+	public override load(description: GpuShaderDescription) {
+		if (!this.shaders.has(description.id)) {
+			if (!description.source)
+				throw new Error(`Shader is not loaded and no source is provided!`);
+			const module = this.manager.device.createShaderModule({ code: description.source });
+			const shader = new GpuShader(description.id, module, description);
+			this.shaders.set(description.id, shader);
 		}
-		return this.shaders.get(id)!;
+		return this.shaders.get(description.id)!;
 	}
 
 	public override unload(resource: GpuShader) {

@@ -5,7 +5,9 @@ import { RenderView } from "./render-view";
 import type { RenderSurface } from "./render-surface";
 import { Camera, CameraUBO, type CameraProps } from "./camera";
 import { assert } from "@graphite/utils";
-import { TestShader } from "./shader-exports";
+import { GpuShaderDescription } from "../../gpu/src/wgsl/description";
+
+import { TestShader, TestShader2 } from "./shader-exports";
 
 @Subsystem.register({
 	id: "graphite.renderer",
@@ -62,7 +64,11 @@ export class Renderer extends Subsystem<RendererConfig> {
 	}
 
 	public override async initialize(ctx: SubsystemContext) {
-		const shader = await this.gpu.load(GpuShader, "test", TestShader);
+		const shaderDescription = await this.gpu.load(GpuShaderDescription, "test", TestShader);
+		const shaderDescription2 = await this.gpu.load(GpuShaderDescription, "test2", TestShader2);
+		console.log(shaderDescription2.description);
+
+		const shader = await this.gpu.load(GpuShader, shaderDescription);
 
 		const device = this.gpu.device;
 

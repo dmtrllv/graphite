@@ -1,14 +1,7 @@
 import type { SourceIter } from "./iter";
-import { parseWgslType } from "./type";
+import { parseWgslType, type ParsedWgslType } from "./type";
 
-export const parseWgslBinding = (iter: SourceIter) => {
-	const binding = iter.collectWhile(c => c !== ')');
-	iter.next();
-	while (iter.nextIf("@")) {
-		iter.skipWhile(c => c !== ')');
-		iter.next();
-	}
-	iter.expect("var");
+export const parseWgslVar = (iter: SourceIter): ParsedWgslVar => {
 	let storage: string | null = null;
 	if (iter.nextIf("<")) {
 		storage = iter.collectWhile(c => c !== ">");
@@ -17,5 +10,10 @@ export const parseWgslBinding = (iter: SourceIter) => {
 	const name = iter.collectWhile(c => c !== ":");
 	iter.next();
 	const type = parseWgslType(iter);
-	return { name, type, binding };
-}
+	return { name, type };
+};
+
+export type ParsedWgslVar = {
+	readonly name: string;
+	readonly type: ParsedWgslType;
+};
