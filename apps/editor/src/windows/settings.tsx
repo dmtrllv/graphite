@@ -5,7 +5,7 @@ import type { Settings } from "../settings";
 import { NumberInput, Toggle } from "../ui/inputs";
 import { useEffect } from "react";
 import { Subsystem, type SubsystemConfig } from "@graphite/core";
-import type { Project } from "../project";
+import type { Project } from "@graphite/editor";
 import { TextInput } from "../ui/inputs/text";
 
 import "./styles/settings.scss";
@@ -93,9 +93,9 @@ export class ProjectSettingsWindow extends Window<{}> {
 				return this.close();
 		}, [this.app.projectManager.activeProject]);
 
-		const project = this.app.projectManager.activeProject;
+		const loadedProjectInfo = this.app.projectManager.activeProject;
 
-		if (!project)
+		if (!loadedProjectInfo)
 			return null;
 
 		return (
@@ -106,7 +106,7 @@ export class ProjectSettingsWindow extends Window<{}> {
 					</div>
 				</div>
 				<div className="tab">
-					{mapChildren(project.settings.subsystems, (config, id) => <SubsystemSettings project={project} id={id} config={config} />)}
+					{mapChildren(loadedProjectInfo.project.settings.subsystems, (config, id) => <SubsystemSettings project={loadedProjectInfo.project} id={id} config={config} />)}
 				</div>
 			</div>
 		);
