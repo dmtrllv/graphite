@@ -152,17 +152,15 @@ impl Renderer {
         })
     }
 
-    pub fn resize(&mut self, width: u32, height: u32, camera: &Camera) {
+    pub fn resize(&mut self, width: u32, height: u32) {
         if width == 0 || height == 0 {
             return;
         }
 
         self.config.width = width;
         self.config.height = height;
-		
+
         self.surface.configure(&self.device, &self.config);
-		
-		self.update_camera(camera);
     }
 
     pub fn update_camera(&self, camera: &Camera) {
@@ -170,14 +168,14 @@ impl Renderer {
             &self.camera_buffer,
             0,
             &camera
-                .view_proj()
+                .get_view_proj()
                 .to_cols_array()
                 .map(f32::to_le_bytes)
                 .concat(),
         );
     }
 
-    pub fn render(&mut self) {
+    pub fn render(&mut self, camera: &mut Camera) {
         let frame = match self.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(frame) => frame,
             wgpu::CurrentSurfaceTexture::Suboptimal(frame) => {
@@ -196,6 +194,10 @@ impl Renderer {
                 return;
             }
         };
+
+        if camera.update() {
+            self.update_camera(camera);
+        }
 
         let view = frame.texture.create_view(&Default::default());
 
@@ -226,7 +228,7 @@ impl Renderer {
             render_pass.set_pipeline(&self.pipeline);
 
             render_pass.set_bind_group(0, &self.camera_bind_group, &[]);
-            
+
             render_pass.draw(0..3, 0..1);
         }
 

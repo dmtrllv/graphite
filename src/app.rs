@@ -105,12 +105,13 @@ impl ApplicationHandler<AppEvent> for App {
                 event_loop.exit();
             }
             WindowEvent::RedrawRequested => {
-                state.renderer.render();
+				state.world.camera.rotate_z(1.0);
+                state.renderer.render(&mut state.world.camera);
                 state.window.as_ref().request_redraw();
             }
             WindowEvent::Resized(size) => {
 				state.world.camera.resize(size.width, size.height);
-                state.renderer.resize(size.width, size.height, &state.world.camera);
+                state.renderer.resize(size.width, size.height);
             }
             _ => (),
         }
