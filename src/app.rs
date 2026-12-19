@@ -8,7 +8,7 @@ use winit::{
     window::{Window, WindowId},
 };
 
-use crate::renderer::Renderer;
+use crate::{renderer::Renderer, world::World};
 
 pub enum AppEvent {
     RendererInitialized {
@@ -77,7 +77,13 @@ impl ApplicationHandler<AppEvent> for App {
 
                 match result {
                     Ok(renderer) => {
-                        let state = AppState { window, renderer };
+                        let world = World::new(&window);
+						renderer.update_camera(&world.camera);
+                        let state = AppState {
+                            window,
+                            renderer,
+                            world,
+                        };
                         state.window.request_redraw();
                         self.state = Some(state);
                     }
@@ -103,7 +109,8 @@ impl ApplicationHandler<AppEvent> for App {
                 state.window.as_ref().request_redraw();
             }
             WindowEvent::Resized(size) => {
-                state.renderer.resize(size.width, size.height);
+				state.world.camera.resize(size.width, size.height);
+                state.renderer.resize(size.width, size.height, &state.world.camera);
             }
             _ => (),
         }
@@ -111,6 +118,7 @@ impl ApplicationHandler<AppEvent> for App {
 }
 
 pub struct AppState {
-    window: Arc<Window>,
-    renderer: Renderer,
+    pub window: Arc<Window>,
+    pub renderer: Renderer,
+    pub world: World,
 }

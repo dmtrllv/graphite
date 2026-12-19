@@ -5,6 +5,8 @@ use crate::app::{App, AppEvent};
 
 mod app;
 mod renderer;
+mod world;
+mod camera;
 
 #[tokio::main]
 async fn main() -> Result<()> {
