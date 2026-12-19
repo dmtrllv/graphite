@@ -8,9 +8,30 @@
 			"program": "${workspaceFolder}/target/debug/${workspaceRootFolderName}.exe",
 			"args": [ ],
 			"cwd": "${workspaceFolder}",
-			"environment": [{"name":"RUST_LOG", "value": "debug,wgpu=warn,naga=warn"}],
+			"environment": [
+				{
+					"name": "RUST_LOG",
+					"value": "debug,wgpu=warn,naga=warn"
+				}
+			],
 			"preLaunchTask": "cargo build",
-			"externalConsole": true
+			"console": "integratedTerminal"
+		},
+		{
+			"name": "Launch (Release)",
+			"type": "cppvsdbg",
+			"request": "launch",
+			"program": "${workspaceFolder}/target/release/${workspaceRootFolderName}.exe",
+			"args": [ ],
+			"cwd": "${workspaceFolder}",
+			"environment": [
+				{
+					"name": "RUST_LOG",
+					"value": "info,wgpu=warn,naga=warn"
+				}
+			],
+			"preLaunchTask": "cargo build --release",
+			"console": "integratedTerminal"
 		}
 	]
 }

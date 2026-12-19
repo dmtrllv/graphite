@@ -102,6 +102,9 @@ impl ApplicationHandler<AppEvent> for App {
                 state.renderer.render();
                 state.window.as_ref().request_redraw();
             }
+            WindowEvent::Resized(size) => {
+                state.renderer.resize(size.width, size.height);
+            }
             _ => (),
         }
     }
