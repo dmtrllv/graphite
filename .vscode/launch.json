@@ -1,0 +1,16 @@
+{
+	"version": "0.2.0",
+	"configurations": [
+		{
+			"name": "Launch",
+			"type": "cppvsdbg",
+			"request": "launch",
+			"program": "${workspaceFolder}/target/debug/${workspaceRootFolderName}.exe",
+			"args": [ ],
+			"cwd": "${workspaceFolder}",
+			"environment": [ ],
+			"preLaunchTask": "cargo build",
+			"externalConsole": true
+		}
+	]
+}
