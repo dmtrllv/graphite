@@ -8,7 +8,7 @@
 			"program": "${workspaceFolder}/target/debug/${workspaceRootFolderName}.exe",
 			"args": [ ],
 			"cwd": "${workspaceFolder}",
-			"environment": [ ],
+			"environment": [{"name":"RUST_LOG", "value": "debug,wgpu=warn,naga=warn"}],
 			"preLaunchTask": "cargo build",
 			"externalConsole": true
 		}

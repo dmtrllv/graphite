@@ -19,6 +19,8 @@ pub struct Renderer {
 
 impl Renderer {
     pub fn init(window: Arc<Window>) -> Result<RendererInit> {
+		log::debug!("Initializing renderer...");
+		
         let instance = Instance::new(InstanceDescriptor {
             backends: wgpu::Backends::PRIMARY,
             flags: Default::default(),
@@ -82,6 +84,8 @@ impl Renderer {
         };
 
         surface.configure(&device, &config);
+
+		log::debug!("Renderer configured!");
 
         Ok(Self {
             surface,
