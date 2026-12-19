@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{sync::Arc};
 
 use anyhow::Result;
 use winit::{
@@ -8,13 +8,14 @@ use winit::{
     window::{Window, WindowId},
 };
 
-use crate::{renderer::Renderer, world::World};
+use crate::{console::Console, renderer::Renderer, world::World};
 
 pub enum AppEvent {
     RendererInitialized {
         window: Arc<Window>,
-        result: Result<Renderer>,
+        result: Box<Result<Renderer>>,
     },
+    ConsoleCommand(String),
 }
 
 pub struct App {
@@ -24,12 +25,14 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(proxy: EventLoopProxy<AppEvent>) -> Self {
-        Self {
+    pub fn new(proxy: EventLoopProxy<AppEvent>) -> Result<Self> {
+        Console::new(proxy.clone())?;
+
+        Ok(Self {
             proxy,
             state: None,
             initializing: false,
-        }
+        })
     }
 }
 
@@ -62,7 +65,7 @@ impl ApplicationHandler<AppEvent> for App {
         let proxy = self.proxy.clone();
 
         tokio::spawn(async move {
-            let result = Renderer::new(init, window.clone()).await;
+            let result = Box::new(Renderer::new(init, window.clone()).await);
 
             if let Err(error) = proxy.send_event(AppEvent::RendererInitialized { window, result }) {
                 log::error!("Failed to send renderer initialization event: {error}");
@@ -75,10 +78,10 @@ impl ApplicationHandler<AppEvent> for App {
             AppEvent::RendererInitialized { window, result } => {
                 self.initializing = false;
 
-                match result {
+                match *result {
                     Ok(renderer) => {
                         let world = World::new(&window);
-						renderer.update_camera(&world.camera);
+                        renderer.update_camera(&world.camera);
                         let state = AppState {
                             window,
                             renderer,
@@ -91,6 +94,12 @@ impl ApplicationHandler<AppEvent> for App {
                         log::error!("Failed to initialize renderer: {error}");
                     }
                 }
+            }
+            AppEvent::ConsoleCommand(command) => {
+				if let Some(state) = &mut self.state {
+					Console::handle_command(&command, &mut state.world);
+
+				}
             }
         }
     }
@@ -105,12 +114,12 @@ impl ApplicationHandler<AppEvent> for App {
                 event_loop.exit();
             }
             WindowEvent::RedrawRequested => {
-				state.world.camera.rotate_z(1.0);
+                //state.world.camera.rotate_z(1.0);
                 state.renderer.render(&mut state.world.camera);
                 state.window.as_ref().request_redraw();
             }
             WindowEvent::Resized(size) => {
-				state.world.camera.resize(size.width, size.height);
+                state.world.camera.resize(size.width, size.height);
                 state.renderer.resize(size.width, size.height);
             }
             _ => (),

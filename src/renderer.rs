@@ -20,6 +20,7 @@ pub struct Renderer {
     pub queue: Queue,
     pub config: SurfaceConfiguration,
     pub pipeline: RenderPipeline,
+    depth_view: wgpu::TextureView,
     camera_buffer: wgpu::Buffer,
     camera_bind_group: wgpu::BindGroup,
 }
@@ -116,8 +117,17 @@ impl Renderer {
                     write_mask: wgpu::ColorWrites::ALL,
                 })],
             }),
-            primitive: Default::default(),
-            depth_stencil: None,
+            primitive: wgpu::PrimitiveState {
+                topology: wgpu::PrimitiveTopology::TriangleList,
+                ..Default::default()
+            },
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: wgpu::TextureFormat::Depth32Float,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(wgpu::CompareFunction::Less),
+                stencil: Default::default(),
+                bias: Default::default(),
+            }),
             multisample: Default::default(),
             multiview_mask: None,
             cache: None,
@@ -139,6 +149,8 @@ impl Renderer {
             }],
         });
 
+        let depth_view = Self::create_depth_view(&device, &config);
+
         log::debug!("Renderer configured!");
 
         Ok(Self {
@@ -147,9 +159,30 @@ impl Renderer {
             queue,
             config,
             pipeline,
+            depth_view,
             camera_buffer,
             camera_bind_group,
         })
+    }
+
+    fn create_depth_view(device: &Device, config: &SurfaceConfiguration) -> wgpu::TextureView {
+        let texture = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("Depth Texture"),
+            size: wgpu::Extent3d {
+                width: config.width,
+                height: config.height,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Depth32Float,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        });
+
+        texture.create_view(&Default::default())
     }
 
     pub fn resize(&mut self, width: u32, height: u32) {
@@ -161,6 +194,7 @@ impl Renderer {
         self.config.height = height;
 
         self.surface.configure(&self.device, &self.config);
+        self.depth_view = Self::create_depth_view(&self.device, &self.config);
     }
 
     pub fn update_camera(&self, camera: &Camera) {
@@ -219,7 +253,14 @@ impl Renderer {
                         store: wgpu::StoreOp::Store,
                     },
                 })],
-                depth_stencil_attachment: None,
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                    view: &self.depth_view,
+                    depth_ops: Some(wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(1.0),
+                        store: wgpu::StoreOp::Discard,
+                    }),
+                    stencil_ops: None,
+                }),
                 timestamp_writes: None,
                 occlusion_query_set: None,
                 multiview_mask: None,
@@ -229,7 +270,7 @@ impl Renderer {
 
             render_pass.set_bind_group(0, &self.camera_bind_group, &[]);
 
-            render_pass.draw(0..3, 0..1);
+            render_pass.draw(0..36, 0..1);
         }
 
         self.queue.submit(Some(encoder.finish()));

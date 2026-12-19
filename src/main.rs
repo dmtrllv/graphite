@@ -4,9 +4,10 @@ use winit::event_loop::{ControlFlow, EventLoop};
 use crate::app::{App, AppEvent};
 
 mod app;
+mod camera;
+mod console;
 mod renderer;
 mod world;
-mod camera;
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -16,7 +17,7 @@ async fn main() -> Result<()> {
 
     event_loop.set_control_flow(ControlFlow::Poll);
 
-    let mut app = App::new(event_loop.create_proxy());
+    let mut app = App::new(event_loop.create_proxy())?;
 
     event_loop.run_app(&mut app)?;
 

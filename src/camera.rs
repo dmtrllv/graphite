@@ -13,6 +13,7 @@ pub struct Camera {
     dirty: bool,
 }
 
+#[allow(dead_code)]
 impl Camera {
     pub fn new(fov: f32, aspect: f32, z_near: f32, z_far: f32) -> Self {
         let position = Vec3::ZERO;
@@ -79,5 +80,13 @@ impl Camera {
     pub(crate) fn rotate_z(&mut self, rot: f32) {
         self.rotation *= Quat::from_rotation_z(rot.to_radians());
         self.dirty = true;
+    }
+
+    pub(crate) fn get_position(&self) -> Vec3 {
+        self.position
+    }
+
+    pub(crate) fn get_rotation(&self) -> Quat {
+        self.rotation
     }
 }
