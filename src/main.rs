@@ -1,3 +1,5 @@
+#![cfg_attr(debug_assertions, allow(dead_code))]
+
 use anyhow::Result;
 use winit::event_loop::{ControlFlow, EventLoop};
 
@@ -8,6 +10,8 @@ mod camera;
 mod console;
 mod renderer;
 mod world;
+mod chunk;
+mod block;
 
 #[tokio::main]
 async fn main() -> Result<()> {

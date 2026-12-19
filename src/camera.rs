@@ -13,7 +13,7 @@ pub struct Camera {
     dirty: bool,
 }
 
-#[allow(dead_code)]
+
 impl Camera {
     pub fn new(fov: f32, aspect: f32, z_near: f32, z_far: f32) -> Self {
         let position = Vec3::ZERO;

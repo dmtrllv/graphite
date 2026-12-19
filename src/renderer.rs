@@ -13,7 +13,7 @@ pub struct RendererInit {
     surface: Surface<'static>,
 }
 
-#[allow(dead_code)]
+
 pub struct Renderer {
     pub surface: Surface<'static>,
     pub device: Device,
