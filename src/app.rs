@@ -1,14 +1,12 @@
-use std::{sync::Arc};
+use std::{sync::Arc, time::Instant};
 
 use anyhow::Result;
+use glam::Vec2;
 use winit::{
-    application::ApplicationHandler,
-    event::WindowEvent,
-    event_loop::{ActiveEventLoop, EventLoopProxy},
-    window::{Window, WindowId},
+    application::ApplicationHandler, event::{DeviceEvent, WindowEvent}, event_loop::{ActiveEventLoop, EventLoopProxy}, window::{Window, WindowId},
 };
 
-use crate::{console::Console, renderer::Renderer, world::World};
+use crate::{console::Console, input::Input, renderer::Renderer, world::World};
 
 pub enum AppEvent {
     RendererInitialized {
@@ -86,6 +84,8 @@ impl ApplicationHandler<AppEvent> for App {
                             window,
                             renderer,
                             world,
+                            last_frame: Instant::now(),
+                            input: Input::default(),
                         };
                         state.window.request_redraw();
                         self.state = Some(state);
@@ -96,10 +96,9 @@ impl ApplicationHandler<AppEvent> for App {
                 }
             }
             AppEvent::ConsoleCommand(command) => {
-				if let Some(state) = &mut self.state {
-					Console::handle_command(&command, &mut state.world);
-
-				}
+                if let Some(state) = &mut self.state {
+                    Console::handle_command(&command, &mut state.world);
+                }
             }
         }
     }
@@ -114,7 +113,15 @@ impl ApplicationHandler<AppEvent> for App {
                 event_loop.exit();
             }
             WindowEvent::RedrawRequested => {
-                //state.world.camera.rotate_z(1.0);
+                let now = Instant::now();
+                let delta = now.duration_since(state.last_frame).as_secs_f32();
+                state.last_frame = now;
+
+                let AppState { input, world, .. } = state;
+                let World { player, camera, .. } = world;
+
+                player.update(delta, input, camera);
+                input.post_update();
                 state.renderer.render(&mut state.world.camera);
                 state.window.as_ref().request_redraw();
             }
@@ -122,7 +129,45 @@ impl ApplicationHandler<AppEvent> for App {
                 state.world.camera.resize(size.width, size.height);
                 state.renderer.resize(size.width, size.height);
             }
+            //WindowEvent::CursorMoved { position, .. } => {
+            //    state
+            //        .input
+            //        .update(Vec2::new(position.x as f32, position.y as f32));
+            //}
+            WindowEvent::MouseInput {
+                button: winit::event::MouseButton::Left,
+                state: winit::event::ElementState::Pressed,
+                ..
+            } => {
+                state.input.set_cursor_locked(&state.window, true);
+            }
+            WindowEvent::KeyboardInput { event, .. } => {
+                if let winit::keyboard::PhysicalKey::Code(key) = event.physical_key {
+                    state.input.set_key(key, event.state.is_pressed());
+
+                    if key == winit::keyboard::KeyCode::Escape && event.state.is_pressed() {
+                        state.input.set_cursor_locked(&state.window, false);
+                    }
+                }
+            }
             _ => (),
+        }
+    }
+
+    fn device_event(
+        &mut self,
+        _event_loop: &ActiveEventLoop,
+        _device_id: winit::event::DeviceId,
+        event: DeviceEvent,
+    ) {
+        let Some(state) = &mut self.state else {
+            return;
+        };
+
+        if let DeviceEvent::MouseMotion { delta } = event {
+            state
+                .input
+                .update(Vec2::new(delta.0 as f32, delta.1 as f32));
         }
     }
 }
@@ -131,4 +176,6 @@ pub struct AppState {
     pub window: Arc<Window>,
     pub renderer: Renderer,
     pub world: World,
+    pub last_frame: Instant,
+    pub input: Input,
 }

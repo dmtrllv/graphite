@@ -12,6 +12,8 @@ mod renderer;
 mod world;
 mod chunk;
 mod block;
+mod player;
+mod input;
 
 #[tokio::main]
 async fn main() -> Result<()> {
