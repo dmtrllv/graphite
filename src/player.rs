@@ -64,7 +64,5 @@ impl Player {
         if movement != Vec3::ZERO {
             self.position += movement.normalize() * speed * delta;
         }
-
-		println!("Position: {:?}", self.position);
     }
 }
