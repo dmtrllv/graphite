@@ -1,7 +1,7 @@
 use std::{sync::Arc, time::Instant};
 
 use anyhow::Result;
-use glam::Vec2;
+use glam::{IVec3, Vec2};
 use winit::{
     application::ApplicationHandler,
     event::{DeviceEvent, WindowEvent},
@@ -89,8 +89,12 @@ impl ApplicationHandler<AppEvent> for App {
                             event_loop.exit();
                         }
                         Ok(block_registry) => {
-                            let world = World::new(&window, &renderer.device, block_registry);
+                            let mut world = World::new(&window, &renderer.device, block_registry);
+
+							world.generate_chunk(&renderer, IVec3::new(0, 0, 0));
+
                             renderer.update_camera(&world.camera);
+
                             let state = AppState {
                                 window,
                                 renderer,
@@ -98,7 +102,9 @@ impl ApplicationHandler<AppEvent> for App {
                                 last_frame: Instant::now(),
                                 input: Input::default(),
                             };
+
                             state.window.request_redraw();
+							
                             self.state = Some(state);
                         }
                     },

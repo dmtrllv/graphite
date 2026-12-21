@@ -41,7 +41,7 @@ impl BlockRegistry {
             colors: vec![],
         };
 
-		registry.register("dirt", &[0xFF0000])?;
+		registry.register("dirt", &[0xFF0000FF])?;
 
 		Ok(registry)
     }

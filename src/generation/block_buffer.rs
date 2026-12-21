@@ -5,7 +5,7 @@ use crate::generation::block::BlockRegistry;
 pub struct BlockDefinitionBuffers {
     definitions: wgpu::Buffer,
     palette: wgpu::Buffer,
-    colors: wgpu::Buffer,
+    pub colors: wgpu::Buffer,
 }
 
 impl BlockDefinitionBuffers {

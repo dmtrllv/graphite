@@ -3,7 +3,7 @@ use std::sync::Arc;
 use anyhow::Result;
 use winit::window::Window;
 
-use crate::camera::Camera;
+use crate::{camera::Camera, generation::chunk::Vertex};
 
 pub struct RendererInit {
     instance: wgpu::Instance,
@@ -101,7 +101,22 @@ impl Renderer {
                 module: &shader,
                 entry_point: Some("vs_main"),
                 compilation_options: Default::default(),
-                buffers: &[],
+                buffers: &[Some(wgpu::VertexBufferLayout {
+                    array_stride: std::mem::size_of::<Vertex>() as u64,
+                    step_mode: wgpu::VertexStepMode::Vertex,
+                    attributes: &[
+                        wgpu::VertexAttribute {
+                            format: wgpu::VertexFormat::Float32x3,
+                            offset: 0,
+                            shader_location: 0,
+                        },
+                        wgpu::VertexAttribute {
+                            format: wgpu::VertexFormat::Uint32,
+                            offset: 12,
+                            shader_location: 1,
+                        },
+                    ],
+                })],
             },
             fragment: Some(wgpu::FragmentState {
                 module: &shader,
@@ -161,7 +176,10 @@ impl Renderer {
         })
     }
 
-    fn create_depth_view(device: &wgpu::Device, config: &wgpu::SurfaceConfiguration) -> wgpu::TextureView {
+    fn create_depth_view(
+        device: &wgpu::Device,
+        config: &wgpu::SurfaceConfiguration,
+    ) -> wgpu::TextureView {
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("Depth Texture"),
             size: wgpu::Extent3d {

@@ -77,16 +77,16 @@ impl Camera {
         self.dirty = true;
     }
 
-    pub(crate) fn rotate_z(&mut self, rot: f32) {
+    pub fn rotate_z(&mut self, rot: f32) {
         self.rotation *= Quat::from_rotation_z(rot.to_radians());
         self.dirty = true;
     }
 
-    pub(crate) fn get_position(&self) -> Vec3 {
+    pub fn get_position(&self) -> Vec3 {
         self.position
     }
 
-    pub(crate) fn get_rotation(&self) -> Quat {
+    pub fn get_rotation(&self) -> Quat {
         self.rotation
     }
 }

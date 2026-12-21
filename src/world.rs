@@ -4,7 +4,10 @@ use glam::IVec3;
 use winit::window::Window;
 
 use crate::{
-    camera::Camera, generation::{block::BlockRegistry, chunk::Chunk, generator::Generator}, player::Player,
+    camera::Camera,
+    generation::{block::BlockRegistry, chunk::Chunk, generator::Generator},
+    player::Player,
+    renderer::Renderer,
 };
 
 pub struct World {
@@ -27,4 +30,12 @@ impl World {
             generator,
         }
     }
+
+    pub fn generate_chunk(&mut self, renderer: &Renderer, position: IVec3) {
+		let mut chunk = Chunk::new(&renderer.device, position);
+
+		self.generator.generate_chunk(&renderer.device, &renderer.queue, &mut chunk);
+
+		self.chunks.insert(position, chunk);
+	}
 }
