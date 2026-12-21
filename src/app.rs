@@ -3,10 +3,16 @@ use std::{sync::Arc, time::Instant};
 use anyhow::Result;
 use glam::Vec2;
 use winit::{
-    application::ApplicationHandler, event::{DeviceEvent, WindowEvent}, event_loop::{ActiveEventLoop, EventLoopProxy}, window::{Window, WindowId},
+    application::ApplicationHandler,
+    event::{DeviceEvent, WindowEvent},
+    event_loop::{ActiveEventLoop, EventLoopProxy},
+    window::{Window, WindowId},
 };
 
-use crate::{console::Console, input::Input, renderer::Renderer, world::World};
+use crate::{
+    console::Console, generation::block::BlockRegistry, input::Input, renderer::Renderer,
+    world::World,
+};
 
 pub enum AppEvent {
     RendererInitialized {
@@ -71,25 +77,31 @@ impl ApplicationHandler<AppEvent> for App {
         });
     }
 
-    fn user_event(&mut self, _event_loop: &ActiveEventLoop, event: AppEvent) {
+    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: AppEvent) {
         match event {
             AppEvent::RendererInitialized { window, result } => {
                 self.initializing = false;
 
                 match *result {
-                    Ok(renderer) => {
-                        let world = World::new(&window);
-                        renderer.update_camera(&world.camera);
-                        let state = AppState {
-                            window,
-                            renderer,
-                            world,
-                            last_frame: Instant::now(),
-                            input: Input::default(),
-                        };
-                        state.window.request_redraw();
-                        self.state = Some(state);
-                    }
+                    Ok(renderer) => match BlockRegistry::new() {
+                        Err(err) => {
+                            log::error!("{err}");
+                            event_loop.exit();
+                        }
+                        Ok(block_registry) => {
+                            let world = World::new(&window, &renderer.device, block_registry);
+                            renderer.update_camera(&world.camera);
+                            let state = AppState {
+                                window,
+                                renderer,
+                                world,
+                                last_frame: Instant::now(),
+                                input: Input::default(),
+                            };
+                            state.window.request_redraw();
+                            self.state = Some(state);
+                        }
+                    },
                     Err(error) => {
                         log::error!("Failed to initialize renderer: {error}");
                     }
@@ -129,11 +141,6 @@ impl ApplicationHandler<AppEvent> for App {
                 state.world.camera.resize(size.width, size.height);
                 state.renderer.resize(size.width, size.height);
             }
-            //WindowEvent::CursorMoved { position, .. } => {
-            //    state
-            //        .input
-            //        .update(Vec2::new(position.x as f32, position.y as f32));
-            //}
             WindowEvent::MouseInput {
                 button: winit::event::MouseButton::Left,
                 state: winit::event::ElementState::Pressed,

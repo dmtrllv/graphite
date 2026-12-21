@@ -10,10 +10,9 @@ mod camera;
 mod console;
 mod renderer;
 mod world;
-mod chunk;
-mod block;
 mod player;
 mod input;
+mod generation;
 
 #[tokio::main]
 async fn main() -> Result<()> {

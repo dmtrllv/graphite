@@ -1,25 +1,21 @@
 use std::sync::Arc;
 
 use anyhow::Result;
-use wgpu::{
-    Device, Instance, InstanceDescriptor, Queue, RenderPipeline, Surface, SurfaceConfiguration,
-};
 use winit::window::Window;
 
 use crate::camera::Camera;
 
 pub struct RendererInit {
-    instance: Instance,
-    surface: Surface<'static>,
+    instance: wgpu::Instance,
+    surface: wgpu::Surface<'static>,
 }
 
-
 pub struct Renderer {
-    pub surface: Surface<'static>,
-    pub device: Device,
-    pub queue: Queue,
-    pub config: SurfaceConfiguration,
-    pub pipeline: RenderPipeline,
+    pub surface: wgpu::Surface<'static>,
+    pub device: wgpu::Device,
+    pub queue: wgpu::Queue,
+    pub config: wgpu::SurfaceConfiguration,
+    pub pipeline: wgpu::RenderPipeline,
     depth_view: wgpu::TextureView,
     camera_buffer: wgpu::Buffer,
     camera_bind_group: wgpu::BindGroup,
@@ -29,7 +25,7 @@ impl Renderer {
     pub fn init(window: Arc<Window>) -> Result<RendererInit> {
         log::debug!("Initializing renderer...");
 
-        let instance = Instance::new(InstanceDescriptor {
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
             backends: wgpu::Backends::VULKAN,
             flags: Default::default(),
             memory_budget_thresholds: Default::default(),
@@ -79,7 +75,7 @@ impl Renderer {
 
         let size = window.inner_size();
 
-        let config = SurfaceConfiguration {
+        let config = wgpu::SurfaceConfiguration {
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
             format,
             width: size.width.max(1),
@@ -165,7 +161,7 @@ impl Renderer {
         })
     }
 
-    fn create_depth_view(device: &Device, config: &SurfaceConfiguration) -> wgpu::TextureView {
+    fn create_depth_view(device: &wgpu::Device, config: &wgpu::SurfaceConfiguration) -> wgpu::TextureView {
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("Depth Texture"),
             size: wgpu::Extent3d {
