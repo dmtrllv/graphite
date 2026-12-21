@@ -1,17 +1,32 @@
-use crate::generation::{
+use crate::{generation::{
     block::BlockRegistry, block_buffer::BlockDefinitionBuffers, chunk::Chunk, pipeline::Pipeline,
-};
+}, renderer::Renderer};
 
 pub struct Generator {
     block_definitions: BlockDefinitionBuffers,
+	pub color_bind_group: wgpu::BindGroup,
     pipeline: Pipeline,
 }
 
 impl Generator {
-    pub fn new(device: &wgpu::Device, registry: &BlockRegistry) -> Self {
+    pub fn new(renderer: &Renderer, registry: &BlockRegistry) -> Self {
+		let block_definitions = BlockDefinitionBuffers::new(&renderer.device, registry);
+
+        let color_bind_group = renderer
+            .device
+            .create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("Color Palette"),
+                layout: &renderer.pipeline.get_bind_group_layout(1),
+                entries: &[wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: block_definitions.colors.as_entire_binding(),
+                }],
+            });
+
         Self {
-            block_definitions: BlockDefinitionBuffers::new(device, registry),
-            pipeline: Pipeline::new(device),
+            block_definitions,
+			color_bind_group,
+            pipeline: Pipeline::new(&renderer.device),
         }
     }
 
@@ -49,5 +64,9 @@ impl Generator {
         }
 
         queue.submit(Some(encoder.finish()));
+    }
+
+    pub fn colors(&self) -> &wgpu::Buffer {
+        &self.block_definitions.colors
     }
 }

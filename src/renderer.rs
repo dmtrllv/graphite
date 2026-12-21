@@ -1,9 +1,13 @@
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
 use anyhow::Result;
+use glam::IVec3;
 use winit::window::Window;
 
-use crate::{camera::Camera, generation::chunk::Vertex};
+use crate::{
+    camera::Camera,
+    generation::chunk::{Chunk, Vertex},
+};
 
 pub struct RendererInit {
     instance: wgpu::Instance,
@@ -93,6 +97,12 @@ impl Renderer {
             label: Some("Triangle Shader"),
             source: wgpu::ShaderSource::Wgsl(include_str!("../shaders/test.wgsl").into()),
         });
+
+        let info = shader.get_compilation_info().await;
+
+        for message in info.messages {
+            println!("{:?}: {}", message.message_type, message.message);
+        }
 
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("Triangle Pipeline"),
@@ -223,7 +233,12 @@ impl Renderer {
         );
     }
 
-    pub fn render(&mut self, camera: &mut Camera) {
+    pub fn render(
+        &mut self,
+        camera: &mut Camera,
+        chunks: &HashMap<IVec3, Chunk>,
+        color_bind_group: &wgpu::BindGroup,
+    ) {
         let frame = match self.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(frame) => frame,
             wgpu::CurrentSurfaceTexture::Suboptimal(frame) => {
@@ -283,8 +298,12 @@ impl Renderer {
             render_pass.set_pipeline(&self.pipeline);
 
             render_pass.set_bind_group(0, &self.camera_bind_group, &[]);
+            render_pass.set_bind_group(1, color_bind_group, &[]);
 
-            render_pass.draw(0..36, 0..1);
+            chunks.iter().for_each(|(_, c)| {
+                render_pass.set_vertex_buffer(0, c.vertex_buffer.slice(..));
+                render_pass.draw(0..c.vertex_count, 0..1);
+            });
         }
 
         self.queue.submit(Some(encoder.finish()));

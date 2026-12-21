@@ -15,6 +15,7 @@ impl Player {
 	pub fn new() -> Self {
 		Self {
 			speed: 5.0,
+			position: Vec3::new(8.0, 3.0, 8.0),
 			..Default::default()
 		}
 	}

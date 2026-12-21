@@ -19,9 +19,9 @@ pub struct World {
 }
 
 impl World {
-    pub fn new(window: &Window, device: &wgpu::Device, blocks: BlockRegistry) -> Self {
+    pub fn new(window: &Window, renderer: &Renderer, blocks: BlockRegistry) -> Self {
         let size = window.inner_size();
-        let generator = Generator::new(device, &blocks);
+        let generator = Generator::new(renderer, &blocks);
         Self {
             camera: Camera::new(60.0, size.width as f32 / size.height as f32, 0.01, 1000.0),
             player: Player::new(),

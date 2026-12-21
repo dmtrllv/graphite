@@ -89,7 +89,7 @@ impl ApplicationHandler<AppEvent> for App {
                             event_loop.exit();
                         }
                         Ok(block_registry) => {
-                            let mut world = World::new(&window, &renderer.device, block_registry);
+                            let mut world = World::new(&window, &renderer, block_registry);
 
 							world.generate_chunk(&renderer, IVec3::new(0, 0, 0));
 
@@ -104,7 +104,7 @@ impl ApplicationHandler<AppEvent> for App {
                             };
 
                             state.window.request_redraw();
-							
+
                             self.state = Some(state);
                         }
                     },
@@ -136,11 +136,11 @@ impl ApplicationHandler<AppEvent> for App {
                 state.last_frame = now;
 
                 let AppState { input, world, .. } = state;
-                let World { player, camera, .. } = world;
+                let World { player, camera, chunks, generator, .. } = world;
 
                 player.update(delta, input, camera);
                 input.post_update();
-                state.renderer.render(&mut state.world.camera);
+                state.renderer.render(&mut world.camera, chunks, &generator.color_bind_group);
                 state.window.as_ref().request_redraw();
             }
             WindowEvent::Resized(size) => {

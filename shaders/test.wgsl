@@ -12,7 +12,7 @@ struct VertexInput {
 
 struct VertexOut {
     @builtin(position) pos: vec4f,
-    @location(0) color_index: u32,
+    @location(0) @interpolate(flat) color_index: u32,
 };
 
 @group(1) @binding(0)

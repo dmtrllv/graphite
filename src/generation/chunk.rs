@@ -20,7 +20,7 @@ impl Chunk {
         Self {
             position,
             vertex_buffer,
-            vertex_count: 0,
+            vertex_count: 1536,
         }
     }
 }
