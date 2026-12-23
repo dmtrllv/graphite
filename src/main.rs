@@ -13,6 +13,8 @@ mod world;
 mod player;
 mod input;
 mod generation;
+mod core;
+mod gpu;
 
 #[tokio::main]
 async fn main() -> Result<()> {
