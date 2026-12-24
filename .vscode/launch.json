@@ -5,7 +5,7 @@
 			"name": "Launch",
 			"type": "cppvsdbg",
 			"request": "launch",
-			"program": "${workspaceFolder}/target/debug/${workspaceRootFolderName}.exe",
+			"program": "${workspaceFolder}/target/debug/game.exe",
 			"args": [ ],
 			"cwd": "${workspaceFolder}",
 			"environment": [
@@ -21,7 +21,7 @@
 			"name": "Launch (Release)",
 			"type": "cppvsdbg",
 			"request": "launch",
-			"program": "${workspaceFolder}/target/release/${workspaceRootFolderName}.exe",
+			"program": "${workspaceFolder}/target/release/game.exe",
 			"args": [ ],
 			"cwd": "${workspaceFolder}",
 			"environment": [

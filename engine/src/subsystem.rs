@@ -202,14 +202,14 @@ impl SubSystemRegistry {
     }
 }
 
-pub trait SubSystem: Any + SubSystemEvents {
+pub trait SubSystem: Any {
     fn dependencies(&self) -> &'static [TypeId] {
         &[]
     }
 
-    fn init(&mut self, context: &SubSystemContext) -> Result<()>;
-    fn start(&mut self) -> Result<()>;
-    fn stop(&mut self) -> Result<()>;
+    fn init(&mut self, _ctx: &SubSystemContext) -> Result<()> { Ok(())}
+    fn start(&mut self) -> Result<()> { Ok(())}
+    fn stop(&mut self) -> Result<()> { Ok(())}
 }
 
 pub trait SubSystemAny {
@@ -250,11 +250,4 @@ impl SubSystemContext<'_> {
             .downcast_ref::<T>()
             .ok_or_else(|| anyhow!("SubSystem {id:?} has an invalid type!"))
     }
-}
-
-pub trait SubSystemEvents {
-    fn window_resized(&mut self) {}
-    fn window_redraw_requested(&mut self) {}
-    fn window_keyboard_input(&mut self) {}
-    fn device_mouse_motion(&mut self) {}
 }

@@ -1,39 +1,25 @@
 {
-	"version": "2.0.0",
-	"tasks": [
-		{
-			"label": "cargo build",
-			"type": "process",
-			"command": "cargo",
-			"args": [
-				"build"
-			],
-			"options": {
-				"cwd": "${workspaceFolder}"
-			},
-			"problemMatcher": [
-				"$rustc"
-			],
-			"group": {
-				"kind": "build",
-				"isDefault": true
-			}
-		},
-		{
-			"label": "cargo build --release",
-			"type": "process",
-			"command": "cargo",
-			"args": [
-				"build",
-				"--release"
-			],
-			"options": {
-				"cwd": "${workspaceFolder}"
-			},
-			"problemMatcher": [
-				"$rustc"
-			],
-			"group": "build"
-		}
-	]
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "cargo build",
+            "type": "process",
+            "command": "cargo",
+            "args": ["build", "-p", "game"],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": "$rustc"
+        },
+        {
+            "label": "cargo build --release",
+            "type": "process",
+            "command": "cargo",
+            "args": ["build", "-p", "game", "--release"],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": "$rustc"
+        }
+    ]
 }
