@@ -6,6 +6,7 @@ use engine::engine::Engine;
 use crate::game::GraphiteGame;
 
 mod game;
+mod world;
 
 fn main() -> Result<()> {
     Engine::new(GraphiteGame::new())?.run()

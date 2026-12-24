@@ -4,10 +4,14 @@ use anyhow::Result;
 use engine::subsystem::{SubSystem, SubSystemContext};
 use winit::{event_loop::OwnedDisplayHandle, window::Window};
 
+use crate::buffers::BufferManager;
+
 pub struct Gpu {
-    instance: wgpu::Instance,
-    device: wgpu::Device,
-    queue: wgpu::Queue,
+    pub instance: wgpu::Instance,
+	pub adapter: wgpu::Adapter,
+    pub device: wgpu::Device,
+    pub queue: wgpu::Queue,
+	pub buffers: BufferManager,
 }
 
 impl Gpu {
@@ -25,21 +29,27 @@ impl Gpu {
 
         let surface = instance.create_surface(window)?;
 
-		let adapter = instance.request_adapter(&wgpu::RequestAdapterOptionsBase { 
-			power_preference: wgpu::PowerPreference::HighPerformance, 
-			force_fallback_adapter: false, 
-			compatible_surface: Some(&surface), 
-			apply_limit_buckets: false,
-		}).await?;
+        let adapter = instance
+            .request_adapter(&wgpu::RequestAdapterOptionsBase {
+                power_preference: wgpu::PowerPreference::HighPerformance,
+                force_fallback_adapter: false,
+                compatible_surface: Some(&surface),
+                apply_limit_buckets: false,
+            })
+            .await?;
 
-		let (device, queue) = adapter.request_device(&wgpu::wgt::DeviceDescriptor { 
-			..Default::default()
-		}).await?;
+        let (device, queue) = adapter
+            .request_device(&wgpu::wgt::DeviceDescriptor {
+                ..Default::default()
+            })
+            .await?;
 
         let gpu = Self {
             instance,
+			adapter,
             device,
             queue,
+			buffers: Default::default(),
         };
 
         Ok((gpu, surface))
