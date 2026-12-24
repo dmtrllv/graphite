@@ -29,17 +29,20 @@ pub struct Engine {
     status: EngineStatus,
     init: Option<InitFn>,
     runtime: Runtime,
-	game: Box<dyn Game>
+    game: Box<dyn Game>,
 }
 
 type InitFn = Box<
-    dyn for<'a> FnOnce(InitContext<'a>) -> Pin<Box<dyn Future<Output = Result<()>> + 'a>> + 'static,
+    dyn for<'a> FnOnce(EngineInitContext<'a>) -> Pin<Box<dyn Future<Output = Result<()>> + 'a>>
+        + 'static,
 >;
 
 impl Engine {
     pub fn new<T: Game + 'static>(
-		game: T,
-        init: impl for<'a> FnOnce(InitContext<'a>) -> Pin<Box<dyn Future<Output = Result<()>> + 'a>>
+        game: T,
+        init: impl for<'a> FnOnce(
+            EngineInitContext<'a>,
+        ) -> Pin<Box<dyn Future<Output = Result<()>> + 'a>>
         + 'static,
     ) -> Result<Self> {
         env_logger::try_init()?;
@@ -54,7 +57,7 @@ impl Engine {
             status: Default::default(),
             init: Some(Box::new(init)),
             runtime,
-			game: Box::new(game),
+            game: Box::new(game),
         })
     }
 
@@ -83,7 +86,7 @@ impl ApplicationHandler<EngineEvent> for Engine {
             }
         };
 
-        let ctx = InitContext {
+        let ctx = EngineInitContext {
             main_window: window.clone(),
             display: Arc::new(display),
             subsystems: &mut self.subsystems,
@@ -98,6 +101,31 @@ impl ApplicationHandler<EngineEvent> for Engine {
         });
 
         if let Err(err) = result {
+            log::error!("Initialization failed: {err:#}");
+            event_loop.exit();
+        }
+
+        if let Err(err) = self.subsystems.init() {
+            log::error!("Initialization failed: {err:#}");
+            event_loop.exit();
+        }
+
+		if let Err(err) = self.subsystems.start() {
+            log::error!("Start failed: {err:#}");
+            event_loop.exit();
+        }
+
+        let ctx = EngineContext {
+            window: window.clone(),
+            subsystems: &mut self.subsystems,
+        };
+
+        if let Err(err) = self.game.init(&ctx) {
+            log::error!("Initialization failed: {err:#}");
+            event_loop.exit();
+        }
+
+        if let Err(err) = self.game.start(&ctx) {
             log::error!("Initialization failed: {err:#}");
             event_loop.exit();
         }
@@ -125,6 +153,20 @@ impl ApplicationHandler<EngineEvent> for Engine {
 
         if let winit::event::WindowEvent::CloseRequested = event {
             event_loop.exit();
+            if let Some(window) = &self.main_window {
+                let ctx = EngineContext {
+                    window: window.clone(),
+                    subsystems: &mut self.subsystems,
+                };
+
+                if let Err(err) = self.game.stop(&ctx) {
+                    log::debug!("Error while stopping the game! {err:#}");
+                };
+            };
+
+            if let Err(err) = self.subsystems.stop() {
+                log::debug!("Error while stopping the subsystems! {err:#}");
+            };
         }
     }
 
@@ -141,15 +183,30 @@ pub enum EngineEvent {
     ConsoleCommand(String),
 }
 
-pub struct InitContext<'engine> {
+pub struct EngineInitContext<'engine> {
     pub main_window: Arc<Window>,
     pub display: Arc<OwnedDisplayHandle>,
-    pub subsystems: &'engine mut SubSystemRegistry,
+    subsystems: &'engine mut SubSystemRegistry,
 }
 
-impl<'engine> InitContext<'engine> {
+impl<'engine> EngineInitContext<'engine> {
     pub fn register_subsystem<T: SubSystem>(&mut self, subsystem: T) -> Result<()> {
         log::debug!("Registered subsystem {:?}...", subsystem.type_id());
         self.subsystems.register(subsystem)
+    }
+}
+
+pub struct EngineContext<'engine> {
+    window: Arc<Window>,
+    subsystems: &'engine mut SubSystemRegistry,
+}
+
+impl<'engine> EngineContext<'engine> {
+    pub fn get_subsystem<T: SubSystem>(&self, subsystem: T) -> Result<&T> {
+        self.subsystems.get::<T>()
+    }
+
+    pub fn get_subsystem_mut<T: SubSystem>(&mut self, subsystem: T) -> Result<&mut T> {
+        self.subsystems.get_mut::<T>()
     }
 }

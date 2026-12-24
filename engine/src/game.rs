@@ -1,7 +1,17 @@
-use crate::engine::Engine;
+use anyhow::Result;
+
+use crate::engine::{EngineContext};
 
 pub trait Game {
-	fn init(&mut self, engine: &mut Engine) {}
-	fn start(&mut self, engine: &mut Engine) {}
-	fn stop(&mut self, engine: &mut Engine) {}
+    fn init(&mut self, ctx: &EngineContext) -> Result<()> {
+        Ok(())
+    }
+
+    fn start(&mut self, ctx: &EngineContext) -> Result<()> {
+        Ok(())
+    }
+
+    fn stop(&mut self, ctx: &EngineContext) -> Result<()> {
+        Ok(())
+    }
 }
