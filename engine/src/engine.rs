@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{pin::Pin, sync::Arc};
 
 use anyhow::Result;
 
@@ -9,7 +9,10 @@ use winit::{
     window::{Window, WindowAttributes},
 };
 
-use crate::subsystem::{SubSystem, SubSystemRegistry};
+use crate::{
+    game::Game,
+    subsystem::{SubSystem, SubSystemRegistry},
+};
 
 #[derive(Default, Eq, PartialEq)]
 enum EngineStatus {
@@ -20,22 +23,25 @@ enum EngineStatus {
     Stopping,
 }
 
-pub struct Engine<F>
-where
-    F: for<'a> AsyncFnOnce(InitContext<'a>) -> Result<()> + 'static,
-{
+pub struct Engine {
     subsystems: SubSystemRegistry,
     main_window: Option<Arc<Window>>,
     status: EngineStatus,
-    init: Option<F>,
+    init: Option<InitFn>,
     runtime: Runtime,
+	game: Box<dyn Game>
 }
 
-impl<F> Engine<F>
-where
-    F: for<'a> AsyncFnOnce(InitContext<'a>) -> Result<()> + 'static,
-{
-    pub fn new(init: F) -> Result<Self> {
+type InitFn = Box<
+    dyn for<'a> FnOnce(InitContext<'a>) -> Pin<Box<dyn Future<Output = Result<()>> + 'a>> + 'static,
+>;
+
+impl Engine {
+    pub fn new<T: Game + 'static>(
+		game: T,
+        init: impl for<'a> FnOnce(InitContext<'a>) -> Pin<Box<dyn Future<Output = Result<()>> + 'a>>
+        + 'static,
+    ) -> Result<Self> {
         env_logger::try_init()?;
 
         let runtime = tokio::runtime::Builder::new_multi_thread()
@@ -46,8 +52,9 @@ where
             subsystems: Default::default(),
             main_window: Default::default(),
             status: Default::default(),
-            init: Some(init),
+            init: Some(Box::new(init)),
             runtime,
+			game: Box::new(game),
         })
     }
 
@@ -59,10 +66,7 @@ where
     }
 }
 
-impl<F> ApplicationHandler<EngineEvent> for Engine<F>
-where
-    F: for<'a> AsyncFnOnce(InitContext<'a>) -> Result<()> + 'static,
-{
+impl ApplicationHandler<EngineEvent> for Engine {
     fn resumed(&mut self, event_loop: &winit::event_loop::ActiveEventLoop) {
         if self.main_window.is_some() || self.status != EngineStatus::Initializing {
             return;
