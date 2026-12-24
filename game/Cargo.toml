@@ -6,4 +6,5 @@ edition = "2024"
 [dependencies]
 engine = { path = "../engine" }
 gpu = { path = "../gpu" }
+renderer = { path = "../renderer" }
 anyhow = "1.0.105"

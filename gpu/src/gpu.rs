@@ -1,19 +1,61 @@
+use std::sync::Arc;
+
 use anyhow::Result;
 use engine::subsystem::{SubSystem, SubSystemContext};
+use winit::{event_loop::OwnedDisplayHandle, window::Window};
 
-#[derive(Default)]
-pub struct GPU {}
+pub struct Gpu {
+    instance: wgpu::Instance,
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+}
 
-impl SubSystem for GPU {
+impl Gpu {
+    pub async fn create(
+        display: Arc<OwnedDisplayHandle>,
+        window: Arc<Window>,
+    ) -> Result<(Self, wgpu::Surface<'static>)> {
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+            backends: Default::default(),
+            flags: Default::default(),
+            memory_budget_thresholds: Default::default(),
+            backend_options: Default::default(),
+            display: Some(Box::new(display)),
+        });
+
+        let surface = instance.create_surface(window)?;
+
+		let adapter = instance.request_adapter(&wgpu::RequestAdapterOptionsBase { 
+			power_preference: wgpu::PowerPreference::HighPerformance, 
+			force_fallback_adapter: false, 
+			compatible_surface: Some(&surface), 
+			apply_limit_buckets: false,
+		}).await?;
+
+		let (device, queue) = adapter.request_device(&wgpu::wgt::DeviceDescriptor { 
+			..Default::default()
+		}).await?;
+
+        let gpu = Self {
+            instance,
+            device,
+            queue,
+        };
+
+        Ok((gpu, surface))
+    }
+}
+
+impl SubSystem for Gpu {
     fn init(&mut self, _ctx: &SubSystemContext) -> Result<()> {
-        todo!()
+        Ok(())
     }
 
     fn start(&mut self) -> Result<()> {
-        todo!()
+        Ok(())
     }
 
     fn stop(&mut self) -> Result<()> {
-        todo!()
+        Ok(())
     }
 }

@@ -2,12 +2,18 @@
 
 use anyhow::Result;
 use engine::engine::Engine;
-use gpu::gpu::GPU;
+use gpu::gpu::Gpu;
+use renderer::renderer::Renderer;
 
 fn main() -> Result<()> {
-	let mut engine = Engine::new()?;
+    Engine::new(async |mut ctx| {
+        let (gpu, surface) = Gpu::create(ctx.display.clone(), ctx.main_window.clone()).await?;
 
-	engine.register_subsystem::<GPU>()?;
-	
-    engine.run()
+        let renderer = Renderer::new(surface);
+
+        ctx.register_subsystem(gpu)?;
+        ctx.register_subsystem(renderer)?;
+
+		Ok(())
+    })?.run()
 }
