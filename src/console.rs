@@ -3,12 +3,12 @@ use glam::{EulerRot, Quat, Vec3};
 use std::io::{self, BufRead};
 use winit::event_loop::EventLoopProxy;
 
-use crate::{app::AppEvent, world::World};
+use crate::{core::engine::EngineEvent, world::World};
 
 pub struct Console;
 
 impl Console {
-    pub fn new(proxy: EventLoopProxy<AppEvent>) -> Result<Self> {
+    pub fn new(proxy: EventLoopProxy<EngineEvent>) -> Result<Self> {
         #[cfg(debug_assertions)]
         {
             std::thread::Builder::new()
@@ -17,7 +17,7 @@ impl Console {
                     for line in io::stdin().lock().lines() {
                         match line {
                             Ok(command) => {
-                                if proxy.send_event(AppEvent::ConsoleCommand(command)).is_err() {
+                                if proxy.send_event(EngineEvent::ConsoleCommand(command)).is_err() {
                                     break;
                                 }
                             }
@@ -49,33 +49,33 @@ impl Console {
         Vec3::new(x, y, z)
     }
 
-    pub fn handle_command(cmd: &str, world: &mut World) {
-        let mut parts = cmd.trim().split("=");
-        let target = parts.next().map(str::trim);
-        let value = parts.next().map(str::trim);
-        match (target, value) {
-            (Some("camera.position"), Some(v)) => {
-                let cam = &mut world.camera;
-                let pos = Console::parse_vec(v, cam.get_position());
-                cam.set_position(pos);
-            }
-            (Some("camera.rotation"), Some(v)) => {
-                let cam = &mut world.camera;
-                let rot = Console::parse_vec(v, cam.get_rotation().to_euler(EulerRot::XYZ).into());
-                cam.set_rotation(Quat::from_euler(
-                    EulerRot::XYZ,
-                    rot.x.to_radians(),
-                    rot.y.to_radians(),
-                    rot.z.to_radians(),
-                ));
-            }
-			(Some("camera.position"), None) => {
-                println!("{}", world.camera.get_position())
-            }
-            (Some("camera.rotation"), None) => {
-                println!("{}", Into::<Vec3>::into(world.camera.get_rotation().to_euler(EulerRot::XYZ)))
-            }
-            _ => println!("Invalid command {cmd}"),
-        }
+    pub fn handle_command(_cmd: &str) {
+        //let mut parts = cmd.trim().split("=");
+        //let target = parts.next().map(str::trim);
+        //let value = parts.next().map(str::trim);
+        //match (target, value) {
+        //    (Some("camera.position"), Some(v)) => {
+        //        let cam = &mut world.camera;
+        //        let pos = Console::parse_vec(v, cam.get_position());
+        //        cam.set_position(pos);
+        //    }
+        //    (Some("camera.rotation"), Some(v)) => {
+        //        let cam = &mut world.camera;
+        //        let rot = Console::parse_vec(v, cam.get_rotation().to_euler(EulerRot::XYZ).into());
+        //        cam.set_rotation(Quat::from_euler(
+        //            EulerRot::XYZ,
+        //            rot.x.to_radians(),
+        //            rot.y.to_radians(),
+        //            rot.z.to_radians(),
+        //        ));
+        //    }
+		//	(Some("camera.position"), None) => {
+        //        println!("{}", world.camera.get_position())
+        //    }
+        //    (Some("camera.rotation"), None) => {
+        //        println!("{}", Into::<Vec3>::into(world.camera.get_rotation().to_euler(EulerRot::XYZ)))
+        //    }
+        //    _ => println!("Invalid command {cmd}"),
+        //}
     }
 }

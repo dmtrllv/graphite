@@ -200,13 +200,9 @@ impl SubSystemRegistry {
 
         Ok(())
     }
-	
-	pub(crate) fn get_index<T: RegisteredSubSystem>(&self, subsystem: &T) -> Result<usize> {
-		self.subsystem_indices.get(subsystem).ok_or_else(||)
-	}
 }
 
-pub trait SubSystem: Any {
+pub trait SubSystem: Any + SubSystemEvents {
     fn dependencies(&self) -> &'static [TypeId] {
         &[]
     }
@@ -254,4 +250,11 @@ impl SubSystemContext<'_> {
             .downcast_ref::<T>()
             .ok_or_else(|| anyhow!("SubSystem {id:?} has an invalid type!"))
     }
+}
+
+pub trait SubSystemEvents {
+    fn window_resized(&mut self) {}
+    fn window_redraw_requested(&mut self) {}
+    fn window_keyboard_input(&mut self) {}
+    fn device_mouse_motion(&mut self) {}
 }
